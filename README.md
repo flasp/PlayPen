@@ -6,7 +6,7 @@ Offline drawing and coloring app for kids. No ads, no accounts, no internet perm
 1. Create a free GitHub account and a new **private** repository.
 2. Upload everything in this folder to it (keep the `.github` folder).
 3. Open the repository's **Actions** tab, then **Build APK**. Wait for the green check.
-4. Open the finished run, download **PlayPen-apk** and unzip it to get `app-debug.apk`.
+4. Open the repository's **Releases** page (right side of the main page) and download `PlayPen.apk`.
 
 ## Install on the tablet
 1. Copy `app-debug.apk` to the tablet (Drive, email or USB).

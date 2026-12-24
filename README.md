@@ -16,4 +16,5 @@ Offline drawing and coloring app for kids. No ads, no accounts, no internet perm
 ## Notes
 - The back button walks back through the app and never exits from the home screen. Parents leave with the Home gesture.
 - Clear-all and delete need a 1.5 second press and hold.
-- All drawing code is in `app/src/main/assets/index.html`.
+- Modes: Draw, Color, Numbers (color by number), Blocks (3D, layer by layer), Piano. Puzzle progress is kept on the tablet.
+- All app code is in `app/src/main/assets/index.html`. `python3 tests/check.py` plays every puzzle to the end.

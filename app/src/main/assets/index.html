@@ -50,11 +50,16 @@ header h2{margin:0;font-size:28px;flex:1}
 #line{pointer-events:none}
 @media (orientation:landscape){
   #editor{flex-direction:row}
-  #panel{flex-direction:column;width:clamp(190px,20vw,230px)}
+  /* button size = what fits the screen height: --n columns, --rows rows, --fx = padding and gaps */
+  #panel{--n:3;--rows:8;--fx:90px;--b:min(64px,calc((100vh - var(--fx))/var(--rows)));flex-direction:column;flex-shrink:0;width:calc(var(--n)*var(--b) + (var(--n) - 1)*8px + 20px)}
   .grp{width:100%}
-  #colors,#tools,#acts{grid-template-columns:repeat(3,1fr)}
+  #colors,#tools{grid-template-columns:repeat(var(--n),1fr)}
+  #acts{grid-template-columns:repeat(3,1fr)}
   #sizes{grid-template-columns:repeat(4,1fr)}
-  .grp .btn{width:100%;aspect-ratio:1}
+  .grp .btn{width:100%;height:var(--b);font-size:calc(var(--b)*.5)}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #panel{--n:4;--rows:7;--fx:80px}
 }
 @media (orientation:portrait){
   #panel{flex-wrap:wrap;justify-content:center;align-content:flex-start;max-height:44vh}

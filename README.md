@@ -1,2 +1,19 @@
 # PlayPen
-kid friendly drawing app
+
+Offline drawing and coloring app for kids. No ads, no accounts, no internet permission.
+
+## Get the APK (free, about 5 minutes)
+1. Create a free GitHub account and a new **private** repository.
+2. Upload everything in this folder to it (keep the `.github` folder).
+3. Open the repository's **Actions** tab, then **Build APK**. Wait for the green check.
+4. Open the finished run, download **PlayPen-apk** and unzip it to get `app-debug.apk`.
+
+## Install on the tablet
+1. Copy `app-debug.apk` to the tablet (Drive, email or USB).
+2. Open it from the Files app. Allow "Install unknown apps" for that app when asked.
+3. Tap Install, then open **PlayPen**.
+
+## Notes
+- The back button walks back through the app and never exits from the home screen. Parents leave with the Home gesture.
+- Clear-all and delete need a 1.5 second press and hold.
+- All drawing code is in `app/src/main/assets/index.html`.

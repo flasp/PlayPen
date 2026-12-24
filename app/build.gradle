@@ -10,6 +10,15 @@ android {
         versionCode 1
         versionName '1.0'
     }
+    // Fixed key (kept in the repo on purpose) so each new build installs over the previous one.
+    signingConfigs {
+        debug {
+            storeFile file('../playpen.keystore')
+            storePassword 'playpen123'
+            keyAlias 'playpen'
+            keyPassword 'playpen123'
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

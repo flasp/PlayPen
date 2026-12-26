@@ -65,6 +65,10 @@ with sync_playwright() as p:
                 ink = "(()=>{const c=$('#jigCv');return c.toDataURL().length})()"; a = pg.evaluate(ink); pg.click('#jigGuide'); assert pg.evaluate(ink) < a; shot('puzzles-no-guide'); pg.evaluate('goBack()'); pg.locator('#pickGrid .card').nth(0).click(); assert pg.evaluate('jig.done.size') == n // 2 and pg.locator('#jigGuide').get_attribute('aria-pressed') == 'false'; pg.click('#jigGuide'); pg.click('#jigHint')
             res = pg.evaluate(f'T.jig({n // 2},{n})'); assert res == [n, n], res; pg.wait_for_timeout(150); shot(f'puzzles-{k}-done'); assert pg.locator('#jigAgain').is_visible(); pg.evaluate('goBack()')
         assert pg.locator('.got').count() == 10; pg.click('#picker [data-go=home]')
+        # picking a color shows nothing; the hint puts dots on its areas until another color is picked
+        pg.click('[data-go=numbers]'); pg.locator('#pickGrid .card').nth(9).click(); dots = lambda: pg.locator('#numSvg [data-i][fill="url(#dots)"]').count()
+        pg.evaluate('num.done.clear();drawNum()'); pg.click('#numSw [data-n="2"]'); assert dots() == 0; pg.click('#numHint'); assert dots() == pg.evaluate('num.p.r.filter(r=>r[0]===2).length'); shot('hint')
+        pg.click('#numSw [data-n="3"]'); assert dots() == 0; pg.click('#numHint'); assert dots() > 0; pg.click('#numHint'); assert dots() == 0; pg.click('#nums [data-go=home]')
         # two fingers zoom in, one finger moves, neither colors anything
         pg.click('[data-go=numbers]'); pg.locator('#pickGrid .card').nth(9).click()
         k = pg.evaluate("(()=>{num.done.clear();num.sel=1;drawNum();const e=$('#numSvg'),r=e.getBoundingClientRect(),f=(t,id,x,y)=>e.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));f('pointerdown',1,.4,.5);f('pointerdown',2,.6,.5);f('pointermove',1,.2,.5);f('pointermove',2,.8,.5);f('pointerup',1,.2,.5);f('pointerup',2,.8,.5);const z=numZoom.v.k,x=numZoom.v.x;f('pointerdown',1,.5,.5);f('pointermove',1,.4,.5);f('pointerup',1,.4,.5);return[z,numZoom.v.x<x,num.done.size]})()")

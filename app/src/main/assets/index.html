@@ -592,7 +592,7 @@ function zoomable(stage,el,draw,tap){
 }
 
 /* ---------- color by number ---------- */
-let num=null;   // {p, key, sel, done:Set, flash, paths, labels}
+let num=null;   // {p, key, sel, done:Set, hint: dots on the areas of the chosen color, paths, labels}
 NUMS.push(...PICTURES.map(p=>({...p,s:4})));NUMS.sort((a,b)=>a.r.length-b.r.length);   // easiest first
 // s: drawing scale. z: slivers too small to tap, already colored
 const numInner=(p,done)=>{const s=p.s||1;return`<g stroke="#111" stroke-width="${s>1?5.2:5}" stroke-linejoin="round" stroke-linecap="round">`+
@@ -601,22 +601,22 @@ const numInner=(p,done)=>{const s=p.s||1;return`<g stroke="#111" stroke-width="$
   p.r.map(([n,,...at],i)=>`<g${done.has(i)?' display="none"':''}>`+at.map(([x,y,f])=>`<text x="${x}" y="${s>1?y+f*.36:y}" font-size="${f}" stroke-width="${f*.2}">${n}</text>`).join('')+'</g>').join('')+'</g>'};
 const numBox=p=>`0 0 ${800*(p.s||1)} ${500*(p.s||1)}`;
 function openNum(i){
-  const p=NUMS[i],key='num:'+p.n;num={p,key,sel:0,done:new Set(store.get(key,[])),flash:false};show('nums');
-  $('#numSvg').innerHTML=`<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="scale(${p.s?2.2:1})"><rect width="18" height="18" fill="#fff"/><circle cx="5" cy="5" r="3.4"/><circle cx="14" cy="14" r="3.4"/></pattern></defs>`+numInner(p,num.done);
+  const p=NUMS[i],key='num:'+p.n;num={p,key,sel:0,done:new Set(store.get(key,[])),hint:false};show('nums');
+  $('#numSvg').innerHTML=`<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="scale(${p.s?2.2:1})"><rect width="18" height="18" fill="#fff"/><circle cx="5" cy="5" r="3.4" stroke="#0004" stroke-width=".7"/><circle cx="14" cy="14" r="3.4" stroke="#0004" stroke-width=".7"/></pattern></defs>`+numInner(p,num.done);
   num.paths=[...document.querySelectorAll('#numSvg [data-i]')];num.labels=[...$('#numSvg').lastElementChild.children];numZoom.reset();sizeNum();drawNum();
 }
 function numView(){const st=$('#numStage'),s=num.p.s||1,w=st.clientWidth,h=st.clientHeight,u=Math.max(800*s/(w-20),500*s/(h-20));return{w,h,u,x:400*s-w*u/2,y:250*s-h*u/2}}
 const numZoom=zoomable($('#numStage'),$('#numSvg'),()=>{const o=numView(),{k,x,y}=numZoom.v;$('#numSvg').setAttribute('viewBox',`${o.x-x/k*o.u} ${o.y-y/k*o.u} ${o.w*o.u/k} ${o.h*o.u/k}`)},tapNum);
 function sizeNum(){fitSide($('#nums .side'),num.p.c.length);numZoom.commit()}
 function drawNum(){
-  const{p,sel,done,flash,paths,labels}=num,col=p.c[sel-1]||'#fff';
+  const{p,sel,done,hint,paths,labels}=num,col=p.c[sel-1]||'#fff';
   document.querySelectorAll('#dots circle').forEach(c=>c.setAttribute('fill',col));
-  p.r.forEach(([n],i)=>{const d=done.has(i),f=d||flash&&n===sel?p.c[n-1]:n===sel?'url(#dots)':'#fff',e=paths[i];if(e.f!==f){e.f=f;e.setAttribute('fill',f)}if(d!==e.d){e.d=d;labels[i].setAttribute('display',d?'none':'inline')}});
+  p.r.forEach(([n],i)=>{const d=done.has(i),f=d?p.c[n-1]:hint&&n===sel?'url(#dots)':'#fff',e=paths[i];if(e.f!==f){e.f=f;e.setAttribute('fill',f)}if(d!==e.d){e.d=d;labels[i].setAttribute('display',d?'none':'inline')}});
   $('#numSw').innerHTML=p.c.map((c,k)=>{const n=k+1,fin=p.r.every((r,i)=>r[0]!==n||done.has(i));
     return`<button class="btn sw num${n===sel?' on':''}${fin?' fin':''}" data-n="${n}" aria-label="Color ${n}" style="--c:${c};color:${inkOn(c)}">${fin?'✓':n}</button>`}).join('');
-  $('#numBar').style.width=done.size/p.r.length*100+'%';$('#numAgain').hidden=done.size<p.r.length;
+  $('#numBar').style.width=done.size/p.r.length*100+'%';$('#numAgain').hidden=done.size<p.r.length;$('#numHint').classList.toggle('on',hint);
 }
-$('#numSw').onclick=e=>{const b=e.target.closest('[data-n]');if(b){num.sel=+b.dataset.n;drawNum()}};
+$('#numSw').onclick=e=>{const b=e.target.closest('[data-n]');if(b){num.sel=+b.dataset.n;num.hint=false;drawNum()}};
 function tapNum(x,y){
   const{p,done,sel}=num,o=$('#numStage').getBoundingClientRect(),hit=(a,b)=>{const e=document.elementFromPoint(o.left+a,o.top+b),i=e?.dataset?.i;return i===undefined||done.has(+i)?-1:+i};
   let i=hit(x,y);
@@ -626,17 +626,17 @@ function tapNum(x,y){
   if(!sel)return wiggle(document.querySelectorAll('#numSw .btn'));
   if(n!==sel)return wiggle([$(`#numSw [data-n="${n}"]`)]);
   done.add(i);store.set(num.key,[...done]);
-  if(p.r.every((r,k)=>r[0]!==n||done.has(k)))num.sel=0;     // number finished: the child picks the next one
+  if(p.r.every((r,k)=>r[0]!==n||done.has(k)))num.sel=0,num.hint=false;     // number finished: the child picks the next one
   drawNum();
   if(done.size===p.r.length)saveArt(async c=>{const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${numBox(p)}">${numInner(p,done)}</svg>`)});c.drawImage(img,0,0,W,H)});
 }
 $('#numHint').onclick=()=>{
-  const me=num,{p,sel,done}=me;if(!sel)return wiggle(document.querySelectorAll('#numSw .btn:not(.fin)'));
+  const{p,sel,done}=num;if(!sel)return wiggle(document.querySelectorAll('#numSw .btn:not(.fin)'));
+  num.hint=!num.hint;drawNum();if(!num.hint)return;   // the dots stay until another color is picked or the button is pressed again
   // nothing left in view, or only tiny areas: go to the biggest one that is left
   const o=numView(),v=numZoom.v,todo=p.r.filter((r,i)=>r[0]===sel&&!done.has(i)).map(r=>r[2]).sort((a,b)=>b[2]-a[2]),seen=([x,y,f])=>{const X=(x-o.x)/o.u*v.k+v.x,Y=(y-o.y)/o.u*v.k+v.y;return X>0&&Y>0&&X<o.w&&Y<o.h&&f/o.u*v.k>11};
-  if(todo.length&&!todo.some(seen)){const[x,y,f]=todo[0];numZoom.show((x-o.x)/o.u,(y-o.y)/o.u,Math.max(2,20*o.u/f))}
-  me.flash=true;drawNum();setTimeout(()=>{me.flash=false;if(num===me)drawNum()},700)};
-hold($('#numAgain'),()=>{num.done.clear();num.sel=0;store.set(num.key,[]);drawNum()});
+  if(todo.length&&!todo.some(seen)){const[x,y,f]=todo[0];numZoom.show((x-o.x)/o.u,(y-o.y)/o.u,Math.max(2,20*o.u/f))}};
+hold($('#numAgain'),()=>{num.done.clear();num.sel=0;num.hint=false;store.set(num.key,[]);drawNum()});
 
 /* ---------- 3D blocks ---------- */
 const BH=1.02,SIDE=[[0,1],[1,0],[0,-1],[-1,0]];  // block height in tiles; sides of a block: +y, +x, -y, -x

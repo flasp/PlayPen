@@ -348,7 +348,116 @@ def train():
     for x, y, r, c in ((1240, 130, 50, 'cloud'), (1160, 96, 66, 'sky1'), (1050, 84, 80, 'cloud'), (1080, 150, 50, 'sky2'), (920, 70, 84, 'sky1'), (960, 140, 54, 'cloud'), (780, 90, 86, 'cloud'), (840, 160, 54, 'sky2'), (640, 80, 80, 'sky1'), (690, 160, 56, 'cloud'), (510, 110, 74, 'cloud'), (570, 170, 48, 'sky2'), (390, 90, 62, 'sky1')): p.add(ell(x, y, r, r * .86), c)
     return p
 
-ALL = [turtle, ship, toucan, tiger, racecar, dragon, peacock, trex, balloons, train]
+# ---- pictures with little sums instead of numbers: big areas, ten colors at most
+def star(x, y, r, rot=0, k=.56): return blob(*[(x + cos(rot + i * pi / 5 - pi / 2) * r * (1 if i % 2 == 0 else k), y + sin(rot + i * pi / 5 - pi / 2) * r * (1 if i % 2 == 0 else k)) for i in range(10)])
+def eye(p, x, y, r, dx=0, dy=0): p.black(ell(x + dx, y + dy, r)); p.white(ell(x + dx - r * .3, y + dy - r * .35, r * .34))
+
+def owl():
+    p = Pic('Owl', (7, False), green='#63b85a', cream='#ffe9bd', orange='#ff9d42', sun='#ffd23f', sky='#8fc1f2', brown='#a9693c', night='#4c5fbd')
+    p.many(cut(PAGE, [curve((-20, 330), (300, 250), (700, 330), (1100, 230), (1620, 330)), curve((-20, 660), (400, 590), (800, 650), (1200, 560), (1620, 640)), line((800, -10), (800, 1010))]), ['night', 'sky', 'sky', 'night', 'night', 'sky'], 5)
+    p.add(ell(1330, 210, 150), 'sun', 5); p.add(ell(1370, 180, 66, 58), 'cream', 4)
+    for x, y, r, a in ((180, 170, 100, .2), (420, 420, 82, -.2), (1180, 480, 86, .1), (1450, 520, 80, -.15)): p.add(star(x, y, r, a), 'sun', 5)
+    p.many(cut(band([(-60, 850), (400, 880), (900, 850), (1300, 880), (1680, 820)], 120, 84), vcuts([330, 1180]), 'x'), ['brown', 'orange', 'brown'], 5)
+    for x, y, a in ((130, 790, -60), (270, 940, 40), (1290, 800, -50), (1420, 930, 35), (1480, 770, -75)): p.add(place(blob((0, 0), (60, -52), (150, -40), (205, 0), (150, 40), (60, 52)), x, y, a), 'green', 5)
+    p.add(poly((610, 850), (990, 850), (930, 1030), (670, 1030)).buffer(20), 'orange', 5)
+    for s in (0, 1):
+        m = (lambda g: mirror(g)) if s else (lambda g: g)
+        p.add(m(blob((560, 60), (640, 110), (740, 170), (640, 300), (556, 260), (540, 150))), 'orange', 5)
+    p.add(blob((800, 140), (1000, 170), (1090, 330), (1100, 580), (1010, 800), (800, 880), (590, 800), (500, 580), (510, 330), (600, 170)), 'brown', 6)
+    belly = blob((800, 440), (930, 480), (985, 620), (930, 780), (800, 836), (670, 780), (615, 620), (670, 480)); w = lambda y: curve(*[(560 + i * 60, y + (24 if i % 2 else -14)) for i in range(9)])
+    p.many(cut(belly, [w(560), w(650), w(740)], 'y'), ['cream', 'sun', 'cream', 'sun'], 5)
+    for s in (0, 1):
+        m = (lambda g: mirror(g)) if s else (lambda g: g); wing = m(blob((520, 420), (600, 480), (636, 640), (600, 780), (510, 830), (436, 700), (446, 520)))
+        p.many(cut(wing, [curve((380, 610), (520, 640), (700, 590) ) if not s else mirror(curve((380, 610), (520, 640), (700, 590)))], 'y'), ['orange', 'sun'], 5)
+        p.add(ell(1600 / 2 + (138 if s else -138), 330, 128), 'cream', 6); eye(p, 800 + (120 if s else -120), 336, 58)
+        p.add(m(blob((680, 836), (760, 836), (784, 900), (720, 926), (656, 900))), 'sun', 5)
+    p.add(blob((800, 366), (852, 402), (836, 460), (800, 510), (764, 460), (748, 402)), 'orange', 5); return p
+
+def icecream():
+    p = Pic('Ice creams', (8, False), choc='#8a5638', yellow='#ffd447', pink='#ff9ec4', mint='#8fe0bd', sky='#a9dcf7', waffle='#efb066', red='#f2545b', cream='#fff0c4')
+    for i in range(12): a = i * pi / 6 + .26; p.add(PAGE.intersection(poly((800, 560), (800 + 3000 * cos(a), 560 + 3000 * sin(a)), (800 + 3000 * cos(a + pi / 6), 560 + 3000 * sin(a + pi / 6)))), ('sky', 'cream')[i % 2], 5)
+    cone = poly((600, 560), (1000, 560), (820, 985), (780, 985)).buffer(12); p.many(cut(cone, [line((560, 640), (900, 900)), line((1040, 640), (700, 900)), line((700, 520), (1100, 830)), line((900, 520), (500, 830))]), ['waffle', 'yellow'], 5)
+    for x, y, r, c in ((676, 430, 150, 'pink'), (924, 430, 150, 'mint'), (800, 262, 158, 'cream')): p.add(ell(x, y, r), c, 6)
+    p.add(blob((560, 540), (680, 510), (800, 530), (920, 510), (1040, 540), (1030, 606), (960, 616), (900, 590), (840, 640), (780, 600), (700, 640), (640, 596), (570, 610)), 'red', 6)
+    p.add(blob((642, 270), (670, 150), (800, 96), (930, 150), (958, 270), (916, 316), (880, 262), (826, 350), (770, 270), (712, 330)), 'choc', 6)
+    p.ink(curve((800, 40), (826, -10), (870, -30)), 9); p.add(ell(800, 78, 56), 'red', 6)
+    # lolly
+    p.add(box(236, 760, 304, 1010).buffer(6), 'waffle', 6); lolly = fuse(ell(270, 330, 160), box(110, 330, 430, 770)).buffer(14); z = lambda y: curve((60, y), (190, y + 36), (350, y - 36), (480, y))
+    p.many(cut(lolly, [z(330), z(490), z(640)], 'y'), ['red', 'yellow', 'mint', 'pink'], 6)
+    # doughnut
+    p.add(ell(1330, 240, 210, 200), 'waffle', 6); ring = blob(*[(1330 + (186 + 12 * sin(k * 2.4)) * cos(k * pi / 8), 232 + (172 + 12 * sin(k * 2.4)) * sin(k * pi / 8)) for k in range(16)])
+    p.many(cut(ring, [line((1130, 70), (1530, 394)), line((1130, 394), (1530, 70))]), ['pink', 'choc', 'choc', 'pink'], 6); p.add(ell(1330, 232, 62), 'sky', 6)
+    # cupcake
+    p.many(cut(poly((1140, 740), (1520, 740), (1470, 980), (1190, 980)).buffer(8), [line((1262, 700), (1276, 1000)), line((1398, 700), (1384, 1000))], 'x'), ['red', 'yellow', 'red'], 6)
+    p.add(blob((1110, 750), (1120, 670), (1220, 640), (1330, 650), (1440, 640), (1540, 670), (1550, 750), (1330, 776)), 'mint', 6); p.add(blob((1186, 670), (1200, 590), (1330, 560), (1460, 590), (1474, 670), (1330, 690)), 'pink', 6); p.add(blob((1246, 590), (1270, 510), (1330, 470), (1390, 510), (1414, 590), (1330, 606)), 'mint', 6); return p
+
+def longneck():
+    p = Pic('Long-neck dinosaur', (10, False), lava='#ff7a3c', sand='#ffe5a6', lime='#c4e66b', green='#6cc065', sky='#a8def5', sky2='#dff4fc', sun='#ffd83d', trunk='#a86e42', rock='#a693b8', teal='#2f9f95')
+    L, R = cut(PAGE, [line((1000, -20), (1150, 100), (1150, 1020))], 'x'); p.many(cut(L, [curve((-20, 180), (400, 120), (1200, 200)), curve((-20, 370), (500, 330), (1200, 400)), line((760, -10), (700, 1100))]), ['sky', 'sky2', 'sky2', 'sky', 'sky', 'sky2'], 5); p.many(cut(R, [curve((1100, 210), (1350, 236), (1620, 200))], 'y'), ['sky2', 'sky'], 5)
+    p.add(ell(120, 120, 170), 'sun', 6)
+    v = poly((880, 700), (1080, 250), (1250, 250), (1500, 700)); p.many(cut(v, [curve((800, 480), (1000, 520), (1200, 470), (1600, 520))], 'y'), ['rock', 'trunk'], 6)
+    p.add(blob((1070, 250), (1165, 214), (1262, 250), (1330, 380), (1270, 420), (1206, 330), (1160, 440), (1110, 340), (1060, 370)), 'lava', 6)
+    for x, y, r, c in ((1190, 140, 74, 'rock'), (1310, 84, 92, 'rock')): p.add(ell(x, y, r * 1.15, r * .8), c, 6)
+    p.many(cut(blob((-120, 1200), (-60, 640), (300, 600), (800, 660), (1250, 630), (1700, 700), (1720, 1200)), [line((330, 500), (260, 1100)), line((1240, 500), (1330, 1100))], 'x'), ['lime', 'green', 'lime'], 5)
+    p.many(cut(blob((-120, 1300), (-60, 880), (300, 850), (800, 890), (1300, 850), (1700, 880), (1720, 1300)), vcuts([420, 1150]), 'x'), ['sand', 'lime', 'sand'], 5)
+    # palm tree
+    t = band([(1430, 930), (1470, 700), (1440, 480)], 100, 64); p.many(cut(t, hcuts([640, 790]), 'y'), ['trunk', 'sand', 'trunk'], 6)
+    for a in (-158, -22, 158, 22, -90): p.add(place(blob((0, 0), (70, -52), (170, -42), (236, 0), (170, 42), (70, 50)), 1440, 470, a, .92), 'green' if abs(a) != 90 else 'teal', 6)
+    # dinosaur: far legs, tail, body and neck in one, near legs
+    for x in (520, 860): p.add(blob((x, 660), (x + 110, 660), (x + 104, 850), (x + 112, 920), (x - 6, 920), (x + 6, 850)), 'green', 6)
+    body = blob((262, 96), (330, 70), (412, 96), (440, 180), (420, 320), (470, 440), (620, 480), (820, 470), (960, 540), (1080, 640), (1220, 720), (1330, 720), (1290, 780), (1140, 790), (1010, 760), (900, 800), (640, 810), (470, 770), (350, 640), (300, 460), (296, 270), (200, 262), (150, 210), (180, 150))
+    p.many(cut(body, [curve((240, 300), (360, 330), (480, 290)), curve((240, 520), (380, 500), (520, 400)), line((960, 480), (930, 860))]), ['teal'], 6)
+    p.add(body.intersection(blob((430, 700), (560, 730), (720, 730), (810, 710), (810, 900), (430, 900))), 'lime', 6)
+    for x, y, a, b in ((600, 590, 70, 54), (800, 570, 74, 56), (374, 420, 42, 48)): p.add(ell(x, y, a, b), 'sun', 5)
+    for x in (400, 740): p.add(blob((x, 700), (x + 70, 670), (x + 140, 700), (x + 126, 860), (x + 140, 950), (x - 14, 950), (x + 6, 860)), 'teal', 6)
+    eye(p, 316, 158, 22); p.ink(curve((172, 214), (230, 232), (290, 214)), 5)
+    for x, y, r in ((150, 900, 80), (1130, 940, 86)): p.add(blob((x - r, y + 50), (x - r * .7, y - 30), (x, y - 56), (x + r * .8, y - 26), (x + r, y + 50)), 'rock', 6)
+    return p
+
+def submarine():
+    p = Pic('Submarine', (10, True), foam='#d5f3ff', yellow='#ffd029', orange='#ff9340', sand='#f7dc9c', aqua='#82d3f2', green='#5dbb68', red='#ee5253', blue='#3f8fd6')
+    p.many(cut(PAGE, [curve((-20, 150), (260, 100), (560, 160), (900, 100), (1250, 160), (1620, 110)), curve((-20, 420), (400, 360), (800, 430), (1200, 350), (1620, 420)), curve((-20, 690), (400, 640), (800, 700), (1200, 640), (1620, 690)), line((540, 100), (600, 1000)), line((1180, 90), (1250, 1000))]), ['foam', 'aqua', 'blue', 'aqua', 'blue', 'aqua', 'blue', 'aqua', 'blue', 'aqua'], 5)
+    p.many(cut(blob((-120, 1300), (-60, 880), (300, 840), (800, 900), (1300, 840), (1700, 890), (1720, 1300)), vcuts([520, 1090]), 'x'), ['sand', 'orange', 'sand'], 5)
+    for x, h, s in ((120, 360, 1), (1520, 420, -1)):
+        g = band([(x, 960), (x + 44 * s, 960 - h * .33), (x - 30 * s, 960 - h * .66), (x + 24 * s, 960 - h)], 104, 50); p.many(cut(g, hcuts([960 - h * .5]), 'y'), ['green', 'yellow'] if h > 400 else ['green', 'green'], 6)
+    p.add(fuse(*[LineString(smooth(q, False)).buffer(36) for q in ([(350, 960), (356, 880), (340, 800)], [(350, 940), (270, 910), (246, 830)], [(350, 940), (440, 910), (458, 810)])]).buffer(12).buffer(-12), 'red', 6)
+    # submarine
+    p.add(fuse(box(800, 130, 860, 330), box(800, 130, 950, 190)).buffer(8), 'orange', 6); p.add(ell(950, 160, 38, 46), 'foam', 6)
+    p.add(poly((640, 400), (690, 270), (960, 270), (1010, 400)).buffer(12), 'red', 6)
+    p.add(ell(286, 510, 46, 104), 'red', 6); p.add(ell(286, 640, 46, 104).difference(ell(286, 510, 46, 104)), 'orange', 6)
+    hull = fuse(ell(560, 570, 230, 196), ell(1040, 570, 230, 196), box(560, 374, 1040, 766)); p.many(cut(hull, [curve((300, 660), (600, 676), (1000, 676), (1300, 660)), line((560, 300), (560, 850)), line((1040, 300), (1040, 850))]), ['yellow', 'orange', 'yellow', 'orange', 'yellow', 'orange'], 6)
+    for x in (560, 800, 1040): p.add(ell(x, 530, 108), 'red', 6); p.add(ell(x, 530, 66), 'foam', 5)
+    p.add(poly((640, 740), (900, 740), (850, 830), (690, 830)).buffer(10), 'red', 6)
+    for x, y, r in ((160, 300, 62), (1330, 250, 56), (110, 520, 50)): p.add(ell(x, y, r), 'foam', 5)
+    for x, y, k, f in ((1405, 400, 1.2, -1), (1020, 910, 1.2, 1)):
+        T = lambda g: place(g, x, y, 0, k, f); p.add(T(blob((-46, 0), (-146, -74), (-122, 0), (-146, 74))), 'yellow', 6); p.many([T(q) for q in cut(blob((-76, 0), (-30, -52), (40, -50), (88, 0), (40, 50), (-30, 52)), [curve((10, -80), (26, 0), (10, 80))], 'x')], ['red', 'yellow'], 6); eye(p, x + 58 * k * f, y - 14 * k, 11)
+    p.add(star(740, 925, 84, .2, .6), 'red', 6); return p
+
+def robot():
+    p = Pic('Robot', (12, True), cream='#fff1cf', yellow='#ffd23c', pink='#ff9cc2', orange='#ff9645', sky='#a5dcf8', mint='#8be0c0', green='#58b368', red='#ec4f56', purple='#a184dc', blue='#3d7fd0')
+    p.many(cut(box(0, 0, W, 760), [line((400, -10), (400, 800)), line((1200, -10), (1200, 800)), curve((-20, 390), (400, 330), (800, 390), (1200, 330), (1620, 390))]), ['cream', 'sky', 'sky', 'cream', 'cream', 'sky'], 5)
+    p.many(cut(box(-10, 760, W + 10, 1010), [line((430, 700), (250, 1100)), line((1170, 700), (1350, 1100))], 'x'), ['green', 'mint', 'green'], 5)
+    # window, plant, blocks, ball
+    p.add(box(80, 90, 340, 320).buffer(14), 'purple', 6); p.many(cut(box(112, 122, 308, 288), vcuts([210]) , 'x'), ['blue', 'sky'], 5)
+    for a in (-90, -148, -32): p.add(place(blob((0, 0), (60, -46), (140, -40), (190, 0), (140, 40), (60, 46)), 1410, 620, a, 1.1), 'green', 6)
+    p.many(cut(poly((1310, 640), (1510, 640), (1480, 840), (1340, 840)).buffer(10), hcuts([720]), 'y'), ['red', 'orange'], 6)
+    ball = ell(190, 850, 120); p.many(cut(ball, [curve((40, 830), (190, 780), (340, 830)), curve((40, 880), (190, 920), (340, 880))], 'y'), ['yellow', 'red', 'yellow'], 6)
+    for x, y, r, c in ((1300, 150, 90, 'yellow'), (1480, 270, 76, 'pink')): p.add(star(x, y, r, .1), c, 6)
+    # robot
+    p.ink(line((800, 110), (800, 40)), 16); p.add(ell(800, 52, 48), 'red', 6)
+    for s in (0, 1):
+        m = (lambda g: mirror(g)) if s else (lambda g: g)
+        p.add(m(box(526, 200, 600, 310).buffer(10)), 'orange', 6); p.add(m(box(650, 760, 750, 880).buffer(6)), 'purple', 6); p.add(m(blob((610, 950), (620, 880), (700, 850), (770, 880), (784, 950))), 'blue', 6)
+        up = s == 1; arm = m(band([(590, 520), (500, 560), (450, 660)], 100, 84)) if not up else band([(1010, 520), (1100, 480), (1150, 380)], 100, 84); p.many(cut(arm, [m(line((420, 500), (560, 640)))if not up else line((1030, 380), (1170, 530))], 'y'), ['orange', 'mint'] if not up else ['mint', 'orange'], 6)
+        hx, hy = (450, 712) if not up else (1156, 330); p.add(ell(hx, hy, 62), 'red', 6)
+    p.add(box(740, 400, 860, 490), 'orange', 6); p.add(box(600, 120, 1000, 400).buffer(24), 'blue', 7); p.add(box(630, 146, 970, 300).buffer(12), 'cream', 6)
+    for x in (710, 890): p.add(ell(x, 222, 68), 'mint', 6); eye(p, x + 34, 222, 20)
+    p.many(cut(box(660, 334, 940, 398).buffer(6), vcuts([800]), 'x'), ['pink', 'yellow'], 6)
+    p.add(box(600, 488, 1000, 776).buffer(24), 'purple', 7); p.many(cut(box(640, 500, 960, 620).buffer(8), vcuts([800]), 'x'), ['yellow', 'sky'], 6)
+    for x, c in ((680, 'red'), (800, 'green'), (920, 'pink')): p.add(ell(x, 704, 54), c, 6)
+    return p
+
+ALL = [owl, icecream, longneck, submarine, robot, turtle, ship, toucan, tiger, racecar, dragon, peacock, trex, balloons, train]
 def one(f): return f().data()
 if __name__ == '__main__':
     pick = [f for f in ALL if not sys.argv[1:] or f.__name__ in sys.argv[1:]]

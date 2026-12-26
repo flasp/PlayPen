@@ -68,7 +68,12 @@ with sync_playwright() as p:
         # picking a color shows nothing; the hint puts dots on its areas until another color is picked
         pg.click('[data-go=numbers]'); pg.locator('#pickGrid .card').nth(9).click(); dots = lambda: pg.locator('#numSvg [data-i][fill="url(#dots)"]').count()
         pg.evaluate('num.done.clear();drawNum()'); pg.click('#numSw [data-n="2"]'); assert dots() == 0; pg.click('#numHint'); assert dots() == pg.evaluate('num.p.r.filter(r=>r[0]===2).length'); shot('hint')
+        assert pg.evaluate("(()=>{const r=$('#numSvg [data-i]').parentNode.getBoundingClientRect();return[...document.querySelectorAll('#numStage [data-zoom]')].every(b=>{const q=b.getBoundingClientRect();return q.right<=r.left||q.top>=r.bottom})})()"), 'zoom buttons cover the picture'
         pg.click('#numSw [data-n="3"]'); assert dots() == 0; pg.click('#numHint'); assert dots() > 0; pg.click('#numHint'); assert dots() == 0; pg.click('#nums [data-go=home]')
+        # the pictures with little sums: every sum gives the number of its color, three have only +, two mix + and −
+        sums = pg.evaluate("NUMS.filter(p=>p.r[0][2][3]).map(p=>[p.c.length,p.r.map(r=>[r[0],r[2][3]])])"); assert len(sums) == 5 and all(c <= 10 for c, _ in sums)
+        for _, r in sums: assert all(eval(t.replace('\u2212', '-')) == n for n, t in r), r
+        assert [any('\u2212' in t for _, t in r) for _, r in sums] == [False] * 3 + [True] * 2 and all(any('+' in t for _, t in r) for _, r in sums)
         # two fingers zoom in, one finger moves, neither colors anything
         pg.click('[data-go=numbers]'); pg.locator('#pickGrid .card').nth(9).click()
         k = pg.evaluate("(()=>{num.done.clear();num.sel=1;drawNum();const e=$('#numSvg'),r=e.getBoundingClientRect(),f=(t,id,x,y)=>e.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));f('pointerdown',1,.4,.5);f('pointerdown',2,.6,.5);f('pointermove',1,.2,.5);f('pointermove',2,.8,.5);f('pointerup',1,.2,.5);f('pointerup',2,.8,.5);const z=numZoom.v.k,x=numZoom.v.x;f('pointerdown',1,.5,.5);f('pointermove',1,.4,.5);f('pointerup',1,.4,.5);return[z,numZoom.v.x<x,num.done.size]})()")
@@ -77,6 +82,6 @@ with sync_playwright() as p:
         r = pg.locator('.wk').nth(0).bounding_box(); y = r['y'] + r['height'] * .9
         pg.mouse.move(r['x'] + 5, y); pg.mouse.down(); assert pg.locator('.down').count() == 1
         pg.mouse.move(r['x'] + r['width'] * 1.5, y); assert pg.locator('.down').get_attribute('data-m') == '62'; pg.mouse.up(); assert pg.locator('.down').count() == 0
-        pg.click('#piano [data-go=home]'); pg.click('[data-go=art]'); pg.wait_for_timeout(600); assert pg.locator('#galGrid .card').count() == 44, 'finished puzzles missing from My Art'; shot('gallery')
+        pg.click('#piano [data-go=home]'); pg.click('[data-go=art]'); pg.wait_for_timeout(600); assert pg.locator('#galGrid .card').count() == 49, 'finished puzzles missing from My Art'; shot('gallery')
         pg.close(); print(size, 'ok', flush=True)
     assert not errs, errs[:3]

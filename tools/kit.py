@@ -61,10 +61,19 @@ def cells(shape, n, seed=1, relax=3):
             C.append(Polygon([v.vertices[k] for k in r]).buffer(0).intersection(shape) if -1 not in r else Polygon())
         P = [(c.centroid.x, c.centroid.y) if not c.is_empty else p for c, p in zip(C, P)]
     return [q for c in C for q in parts(c)]
+def maths(n, top, minus):  # endless little sums that make n: 3+2, and with minus also 7−2 (never above top)
+    plus = [f'{a}+{n - a}' for a in range(1, n)]; less = [f'{n + b}\u2212{b}' for b in range(1, 6) if n + b <= top] if minus else []
+    rnd = random.Random(n); L = [L for L in (plus, less) if L] or [['1+0', '0+1']]; [rnd.shuffle(l) for l in L]; i = n
+    while True: l = L[i % len(L)]; yield l[i // len(L) % len(l)]; i += 1
+def fit(q, chars):  # biggest text of that many characters inside an area, up to 46: (x, y, size)
+    m = shapely.maximum_inscribed_circle(q, tolerance=1).coords[0]; x0, y0, x1, y1 = q.bounds; best = (0, 0, 0); w, h = .29 * chars + .08, .42
+    for x, y in sorted([m, *((x, y) for x in np.linspace(x0, x1, 26)[1:-1] for y in np.linspace(y0, y1, 26)[1:-1])], key=lambda c: math.dist(c, m)):
+        while best[2] < 46 and q.contains(box(x - w * (best[2] + 1), y - h * (best[2] + 1), x + w * (best[2] + 1), y + h * (best[2] + 1))): best = (x, y, best[2] + 1)
+    return best
 def place(g, x, y, rot=0, s=1, flip=1): return A.translate(A.rotate(A.scale(g, s * flip, s, origin=(0, 0)), rot, origin=(0, 0)), x, y)
 
-class Pic:
-    def __init__(s, name, **colors): s.name, s.colors, s.items = name, colors, []; s.key = {k: i + 1 for i, k in enumerate(colors)}
+class Pic:  # maths: (highest number, with minus) prints little sums in place of the numbers
+    def __init__(s, name, maths=None, **colors): s.name, s.maths, s.colors, s.items = name, maths, colors, []; s.key = {k: i + 1 for i, k in enumerate(colors)}
     def add(s, g, color, lw=2.6):
         for p in parts(g): s.items.append(('area', p, color, lw))
     def many(s, gs, colors, lw=2.6):
@@ -107,7 +116,7 @@ class Pic:
 
     # ---- areas and numbers
     def data(s):
-        cover = Polygon(); R, Z, X, small = [], [], [], 0
+        cover = Polygon(); R, Z, X, small = [], [], [], 0; sums = s.maths and [maths(i + 1, *s.maths) for i in range(len(s.colors))]
         for kind, g, col, lw in reversed(s.items):
             v = g.intersection(PAGE).difference(cover)
             if kind == 'line':
@@ -118,10 +127,15 @@ class Pic:
             for q in parts(v.buffer(-.05)):
                 if q.area < 25: continue
                 m = shapely.maximum_inscribed_circle(q, tolerance=1); r = m.length - lw / 2; x, y = m.coords[0]
+                if s.maths:
+                    t = next(sums[s.key[col] - 1]); x, y, f = fit(q.buffer(-lw / 2), len(t))
+                    if f >= 24: R.append((s.key[col], path(q), round(x * 2), round(y * 2), f * 2, t)); continue
+                    assert q.area < 1500, (s.name, col, 'too thin for a sum', f, q.bounds); Z.append((s.key[col], path(q))); small += 1; continue
                 if r < TINY and not (r >= 6.5 and q.area > 1800): Z.append((s.key[col], path(q))); small += 1
                 else: t = str(s.key[col]); R.append((s.key[col], path(q), round(x * 2), round(y * 2), round(min(64, r * 2 * (1.35 if len(t) == 1 else 1.08)))))
             cover = cover.union(g)
         R.reverse(); used = sorted({r[0] for r in R}); re = {k: i + 1 for i, k in enumerate(used)}; hexes = list(s.colors.values())
+        assert not s.maths or len(used) == len(s.colors), (s.name, 'color not used')   # the sums were made for these numbers
         out = dict(n=s.name, c=[hexes[k - 1] for k in used], r=[[re[r[0]], r[1], list(r[2:])] for r in R], z=[[c if isinstance(c, str) else hexes[c - 1], d] for c, d in reversed(Z) if d], x=''.join(reversed(X)))
         print(f'{s.name:14} areas {len(R):4}  colored for you {small:4}  colors {len(used)}'); return out
 

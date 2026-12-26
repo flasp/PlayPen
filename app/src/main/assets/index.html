@@ -768,7 +768,7 @@ addEventListener('resize',()=>{if(cur==='blks'){fitSide($('#blks .side'),blk.m.k
 
 /* ================= jigsaw puzzles ================= */
 /* JIGSAWS (jigsaws.js), easiest first: s = outline, b = its box, a = picture as [path, color, opacity], p = pieces as [path, box].
-   A puzzle of loose bones also has o = the art of each bone and g = its group: bones of one group look alike, so either place is right. */
+   A puzzle of loose bones also has o = the art of each bone. */
 JIGSAWS.forEach(j=>{j.S=new Path2D(j.s);j.A=j.a.map(([d])=>new Path2D(d));j.P=j.p.map(([d])=>new Path2D(d));j.O=j.o&&j.o.map(l=>l.map(([d])=>new Path2D(d)))});
 const jigLayers=(g,paths,list)=>list.forEach(([,c,o],i)=>{g.globalAlpha=o??1;g.fillStyle=c;g.fill(paths[i],'evenodd');g.globalAlpha=1});
 function jigPiece(g,j,k){
@@ -834,15 +834,14 @@ jigTray.addEventListener('pointermove',e=>{
 const endDrag=e=>{
   if(!drag||e.pointerId!==drag.id||drag.mode==='drop')return;const me=drag;
   if(me.mode!=='piece'){drag=null;const up=jigUp(),go=()=>{if(drag||Math.abs(me.v)<.5)return;up?jigTray.scrollLeft-=me.v:jigTray.scrollTop-=me.v;me.v*=.94;requestAnimationFrame(go)};if(me.mode)go();return}
-  const{j,done,pics}=jig,o=jigBoard.getBoundingClientRect(),x=me.x-o.left,y=me.y-o.top,g=j.g?j.g[me.k]:0,p=pics[me.k];
-  // the closest free place this piece may take; a finger is not precise, so near is good enough
-  const spot=e.type==='pointerup'&&pics.map((q,k)=>[Math.hypot(q.x-x,q.y-y),k]).filter(([d,k])=>!done.has(k)&&(k===me.k||g&&j.g[k]===g)&&d<Math.max(36,Math.min(p.w,p.h)*.45)).sort((a,b)=>a[0]-b[0])[0];
+  const{j,done,pics}=jig,o=jigBoard.getBoundingClientRect(),x=me.x-o.left,y=me.y-o.top,p=pics[me.k];
+  const home=e.type==='pointerup'&&Math.hypot(p.x-x,p.y-y)<Math.max(36,Math.min(p.w,p.h)*.45);   // a finger is not precise, so near is good enough
   me.mode='drop';jigFloat.style.transition='translate .18s,scale .18s';
-  if(spot){const q=pics[spot[1]];floatAt(o.left+q.x,o.top+q.y)}else{const r=me.el.getBoundingClientRect();floatAt(r.left+r.width/2,r.top+r.height/2,p.z)}
-  if(spot){done.add(spot[1]);store.set(jig.key,[...done])}   // saved before the animation, so leaving now loses nothing
+  if(home)floatAt(o.left+p.x,o.top+p.y);else{const r=me.el.getBoundingClientRect();floatAt(r.left+r.width/2,r.top+r.height/2,p.z)}
+  if(home){done.add(me.k);store.set(jig.key,[...done])}   // saved before the animation, so leaving now loses nothing
   const mine=jig;setTimeout(()=>{
     jigFloat.style.display='none';drag=null;if(jig!==mine||cur!=='jigs')return;me.el.classList.remove('gone');
-    if(spot){drawJigBoard();fillJigTray();if(done.size===j.p.length)saveArt(c=>{c.fillStyle='#ffeccb';c.fillRect(0,0,W,H);const f=jigFit(j,W,H,50);c.setTransform(f.k,0,0,f.k,f.x,f.y);jigAll(c,j)})}
+    if(home){drawJigBoard();fillJigTray();if(done.size===j.p.length)saveArt(c=>{c.fillStyle='#ffeccb';c.fillRect(0,0,W,H);const f=jigFit(j,W,H,50);c.setTransform(f.k,0,0,f.k,f.x,f.y);jigAll(c,j)})}
   },190);
 };
 ['pointerup','pointercancel'].forEach(n=>jigTray.addEventListener(n,endDrag));

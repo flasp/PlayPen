@@ -1,6 +1,7 @@
 """The shaped jigsaw puzzles: cartoon art, a sticker-like outline and rounded interlocking pieces, or loose bones.
 Run: python3 tools/jigsaws.py   (needs numpy, scipy, shapely; writes app/src/main/assets/jigsaws.js)"""
 import json, pathlib
+import shapely.ops
 from kit import *
 sin, cos, pi = math.sin, math.cos, math.pi
 rr = lambda x0, y0, x1, y1, r: box(x0 + r, y0 + r, x1 - r, y1 - r).buffer(r, 16)
@@ -17,9 +18,9 @@ class Jig:
     def smile(s, x, y, w, h, c='#2b2540', t=7): s.add(curve((x - w, y), (x - w * .5, y + h * .8), (x, y + h), (x + w * .5, y + h * .8), (x + w, y)).buffer(t / 2), c)
     def cheek(s, x, y, r): s.add(ell(x, y, r, r * .7), '#ff8fb0', .8)
     def shine(s, pts, w, o=.45): s.add(curve(*pts).buffer(w / 2), '#ffffff', o)
-    def bone(s, g, group=0, c='#fff3d6', extra=()):  # a loose piece; pieces of one group may take each other's place
+    def bone(s, g, c='#fff3d6', extra=()):  # a loose piece
         g = max(parts(g.buffer(2.5, 8).buffer(-2.5, 8)), key=lambda p: p.area); low = g.difference(A.translate(g, -3, -6)).buffer(-.3)
-        s.bones.append((g, [(g, c, 1), (low, '#e3cd9c' if c == '#fff3d6' else '#bfae93', 1), *[(e.intersection(g), k, 1) for e, k in extra]], group))
+        s.bones.append((g, [(g, c, 1), (low, '#e3cd9c' if c == '#fff3d6' else '#bfae93', 1), *[(e.intersection(g), k, 1) for e, k in extra]]))
     def shape(s):
         u = unary_union([g for g, *_ in s.a]); u = u.buffer(s.pad, 16).buffer(s.close, 16).buffer(-s.close, 16); g = max(parts(u), key=lambda p: p.area); return Polygon(g.exterior, [h for h in g.interiors if Polygon(h).buffer(-14).area > 300]).buffer(-6).buffer(12).buffer(-6).simplify(.4)
     def pieces(s):
@@ -149,37 +150,42 @@ def firetruck():
     for x in (190, 440, 800): j.add(ell(x, 582, 84), '#2f3350'); j.add(ell(x, 582, 54), '#eef1f8'); j.add(ell(x, 582, 34), '#ee4444'); j.add(ell(x, 582, 14), '#ffcf3f'); j.shine([(x - 62, 545), (x - 44, 526), (x - 20, 515)], 8, .4)
     j.shine([(66, 322), (200, 316), (330, 316)], 9, .5); return j
 def trex():
-    j = Jig('T. rex skeleton', 45, pad=13, close=20); far = '#d9c9ab'; dark = '#3f3d7d'; T = A.translate
+    j = Jig('T. rex', 22, pad=13, close=20); far = '#d9c9ab'; dark = '#3f3d7d'; T = A.translate
     def limb(p, q, w, k=1.0):  # a cartoon bone with two knuckles at each end
         dx, dy = q[0] - p[0], q[1] - p[1]; L = math.hypot(dx, dy); nx, ny = -dy / L * w * .42, dx / L * w * .42
         return fuse(LineString([p, q]).buffer(w * .36), *[ell(a + t * nx, b + t * ny, w * .5 * f) for (a, b), f in ((p, 1), (q, k)) for t in (-1, 1)]).buffer(4).buffer(-4)
     spine = LineString(smooth([(268, 178), (318, 222), (368, 270), (440, 304), (530, 318), (640, 312), (740, 292), (840, 246), (920, 196), (990, 176)], False, 14)); E = spine.length
     def vert(at, w, h):
         p, q = spine.interpolate(at - 1), spine.interpolate(at + 1); a = math.degrees(math.atan2(q.y - p.y, q.x - p.x)); g = fuse(rr(-w / 2, -h * .3, w / 2, h * .42, min(w, h) * .28), poly((-w * .3, 0), (w * .3, 0), (w * .34, -h * .72), (-w * .02, -h * .78)).buffer(3)); c = spine.interpolate(at); return place(g, c.x, c.y, a)
-    at = 26
-    for i in range(4): j.bone(vert(at, 33, 46 + i * 3), 1); at += 38
-    back = []
-    for i in range(7): back.append(spine.interpolate(at)); j.bone(vert(at, 33, 58), 2); at += 37
+    def chunk(L):  # neighbouring bones joined into one piece; L = [(place on the spine, vertebra, rib or None)]
+        strip = shapely.ops.substring(spine, L[0][0], L[-1][0]).buffer(9); bones = [b for _, v, r in L for b in (r, v) if b is not None]; whole = fuse(strip, *bones)
+        extra = [(whole, '#c9b183')]
+        for b in bones: extra += [(b, '#fff3d6'), (b.difference(A.translate(b, -3, -6)).buffer(-.3), '#e3cd9c'), (b.exterior.buffer(1.1), '#9c8560')]
+        j.bone(whole, extra=extra)
+    at, neck, back, tail = 26, [], [], []
+    for i in range(4): neck.append((at, vert(at, 33, 46 + i * 3), None)); at += 38
+    for i in range(7):
+        c = spine.interpolate(at); L = (92, 122, 142, 150, 144, 126, 98)[i]; rib = fuse(_band([(c.x + 2, c.y + 22), (c.x + 18, c.y + 32 + L * .45), (c.x - 8, c.y + 32 + L)], 25, 17), ell(c.x - 8, c.y + 32 + L, 9)); back.append((at, vert(at, 33, 58), rib)); at += 37
     at += 62
-    for i in range(10): w = 39 - i * 2.3; j.bone(vert(at, w, 56 - i * 4), 3); at += w * .5 + (39 - (i + 1) * 2.3) * .5 + 5.5
-    for i, c in enumerate(back): L = (92, 122, 142, 150, 144, 126, 98)[i]; j.bone(_band([(c.x + 2, c.y + 32), (c.x + 18, c.y + 32 + L * .45), (c.x - 8, c.y + 32 + L)], 25, 17).union(ell(c.x + 2, c.y + 32, 13)).union(ell(c.x - 8, c.y + 32 + L, 9)), 4)
+    for i in range(10): w = 39 - i * 2.3; tail.append((at, vert(at, w, 56 - i * 4), None)); at += w * .5 + (39 - (i + 1) * 2.3) * .5 + 5.5
+    for L in (neck, back[:4], back[4:], tail[:3], tail[3:6], tail[6:]): chunk(L)
     # far limbs, darker
-    j.bone(limb((688, 372), (752, 470), 44), 0, far); j.bone(limb((748, 500), (716, 588), 36), 0, far); j.bone(fuse(limb((716, 612), (742, 652), 27), blob((772, 648), (770, 678), (700, 684), (646, 682), (650, 664), (700, 652))), 0, far)
-    j.bone(fuse(limb((342, 484), (300, 532), 21), *[band([(296, 532), (274, 530 + k * 18), (258, 538 + k * 22)], 13, 8) for k in range(2)]), 0, far)
+    j.bone(limb((688, 372), (752, 470), 44), far); j.bone(limb((748, 500), (716, 588), 36), far); j.bone(fuse(limb((716, 612), (742, 652), 27), blob((772, 648), (770, 678), (700, 684), (646, 682), (650, 664), (700, 652))), far)
+    j.bone(fuse(limb((342, 484), (300, 532), 21), *[band([(296, 532), (274, 530 + k * 18), (258, 538 + k * 22)], 13, 8) for k in range(2)]), far)
     # hips and near leg
-    j.bone(blob((602, 312), (660, 296), (712, 318), (706, 362), (668, 398), (622, 392), (592, 356)), 0, extra=[(ell(660, 352, 17, 15), dark)])
-    j.bone(limb((632, 412), (572, 512), 52), 0); j.bone(limb((572, 542), (606, 616), 41), 0); j.bone(limb((604, 642), (572, 672), 30), 0)
-    j.bone(fuse(ell(540, 682, 26, 18), *[band([(545, 684), (500, 672 + k * 14), (466 + k * 6, 682 + k * 10)], 22, 13) for k in range(2)], band([(548, 678), (520, 662), (492, 656)], 18, 11)), 0)
+    j.bone(blob((602, 312), (660, 296), (712, 318), (706, 362), (668, 398), (622, 392), (592, 356)), extra=[(ell(660, 352, 17, 15), dark)])
+    j.bone(limb((632, 412), (572, 512), 52)); j.bone(limb((572, 542), (606, 616), 41)); j.bone(limb((604, 642), (572, 672), 30))
+    j.bone(fuse(ell(540, 682, 26, 18), *[band([(545, 684), (500, 672 + k * 14), (466 + k * 6, 682 + k * 10)], 22, 13) for k in range(2)], band([(548, 678), (520, 662), (492, 656)], 18, 11)))
     # shoulder and little arm
-    j.bone(blob((352, 330), (378, 322), (384, 352), (366, 410), (338, 440), (322, 424), (336, 376)), 0); j.bone(limb((318, 448), (276, 482), 26), 0); j.bone(limb((250, 480), (212, 462), 21), 0)
-    j.bone(fuse(ell(194, 454, 14), *[band([(194, 454), (172, 446 + k * 20), (156, 454 + k * 26)], 14, 9) for k in range(2)]), 0)
-    j.bone(_band([(388, 498), (440, 520), (505, 512)], 20, 17).union(ell(388, 498, 12)).union(ell(505, 512, 11)), 0)
+    j.bone(blob((352, 330), (378, 322), (384, 352), (366, 410), (338, 440), (322, 424), (336, 376))); j.bone(limb((318, 448), (276, 482), 26)); j.bone(limb((250, 480), (212, 462), 21))
+    j.bone(fuse(ell(194, 454, 14), *[band([(194, 454), (172, 446 + k * 20), (156, 454 + k * 26)], 14, 9) for k in range(2)]))
+    j.bone(_band([(388, 498), (440, 520), (505, 512)], 20, 17).union(ell(388, 498, 12)).union(ell(505, 512, 11)))
     # skull and jaw
     teeth = lambda x0, n, y, h, st, sl: [poly((x0 + k * st, y + k * sl), (x0 + k * st + st * .84, y + (k + .84) * sl), (x0 + k * st + st * .36, y + (k + .4) * sl + h)).buffer(2.5) for k in range(n)]
     up = blob((22, 158), (34, 92), (92, 58), (160, 26), (228, 34), (262, 84), (262, 150), (236, 190), (180, 188), (110, 196), (44, 200)); t1 = teeth(44, 7, 188, 34, 25, -1.4)
-    j.bone(fuse(up, *t1), 0, extra=[(fuse(*t1).difference(up.buffer(-6)), '#ffffff'), (ell(176, 100, 35, 33), dark), (ell(171, 102, 15), '#ffcf3f'), (ell(167, 97, 5), '#ffffff'), (blob((84, 116), (118, 98), (132, 130), (100, 146)), dark), (ell(46, 130, 9, 7), dark), (blob((222, 92), (244, 104), (240, 142), (220, 130)), dark)])
+    j.bone(fuse(up, *t1), extra=[(fuse(*t1).difference(up.buffer(-6)), '#ffffff'), (ell(176, 100, 35, 33), dark), (ell(171, 102, 15), '#ffcf3f'), (ell(167, 97, 5), '#ffffff'), (blob((84, 116), (118, 98), (132, 130), (100, 146)), dark), (ell(46, 130, 9, 7), dark), (blob((222, 92), (244, 104), (240, 142), (220, 130)), dark)])
     lo = blob((52, 262), (120, 262), (190, 246), (246, 206), (268, 222), (250, 268), (190, 296), (110, 302), (58, 290)); t2 = teeth(66, 5, 262, -28, 25, -3)
-    j.bone(fuse(lo, *t2), 0, extra=[(fuse(*t2).difference(lo.buffer(-6)), '#ffffff')])
+    j.bone(fuse(lo, *t2), extra=[(fuse(*t2).difference(lo.buffer(-6)), '#ffffff')])
     flesh = unary_union([b[0] for b in j.bones]).buffer(23).buffer(22).buffer(-34).buffer(12); flesh = Polygon(flesh.exterior); j.add(flesh, '#5a59a6'); j.add(soft(flesh.buffer(-9), 5), '#6766b8'); return j
 def dragon():
     j = Jig('Dragon', 50, close=14, seed=2); g1, g2, g3, ye = '#59c08a', '#43a676', '#8fe0b2', '#ffe39a'
@@ -198,7 +204,7 @@ ALL = [whale, ladybug, elephant, rocket, racecar, butterfly, octopus, firetruck,
 def one(f):  # paths are whole numbers in a drawing twice the size, like the pictures
     j = f(); S, P = j.pieces(); art = lambda L: [[''.join(path(q) for q in parts(g)), c, *([o] if o < 1 else [])] for g, c, o in L if parts(g)]; bb = lambda g: [round(v * 2) for v in g.bounds]
     d = dict(n=j.name, s=path(S), b=bb(S), a=art(j.a), p=[[path(g), *bb(g)] for g in P])
-    if j.bones: d.update(o=[art(b[1]) for b in j.bones], g=[b[2] for b in j.bones])   # o: each bone's own art, g: groups
+    if j.bones: d.update(o=[art(b[1]) for b in j.bones])   # o: each bone's own art
     return d
 if __name__ == '__main__':
     from multiprocessing import Pool

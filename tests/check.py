@@ -27,7 +27,16 @@ window.T={
         small=Math.min(small,o.a);o.a<22?blkZoom.show(x,y,22/o.a):(blkZoom.reset(),blkZoom.commit());const z=blkZoom.v,sx=x*z.k+z.x,sy=y*z.k+z.y;if(sx<0||sy<0||sx>o.w||sy>o.h)T.fail('block off screen '+m.n);T.press(st,$('#blkCv'),sx,sy)};
       if(v.z!==blk.z)T.fail('layer order');T.pick('#blkSw',v.n%m.k.length+1);if(v.n!==blk.sel){go();if(blk.done.size!==before)T.fail('wrong block accepted')}
       T.pick('#blkSw',v.n);go();if(!blk.done.has(v.id)||blk.done.size!==before+1)T.fail('cannot place '+m.n+' '+i);if(i%97===0)$('#blkTurn').click()}
-    return[blk.done.size,m.v.length,Math.round(small)]}
+    return[blk.done.size,m.v.length,Math.round(small)]},
+  async jig(from,to){const j=jig.j,tray=$('#jigTray'),up=innerHeight>innerWidth,wait=t=>new Promise(r=>setTimeout(r,t)),fire=(e,t,x,y)=>e.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:1,bubbles:true})),mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+    const move=async(k,x,y)=>{const c=[...tray.children].find(e=>+e.dataset.k===k);c.scrollIntoView();const[a,b]=mid(c),hit=document.elementFromPoint(a,b);if(hit?.closest('.jcell')!==c)T.fail('piece cannot be touched '+j.n+' '+k);if(c.clientWidth<78)T.fail('tray too small');
+      fire(c,'pointerdown',a,b);fire(tray,'pointermove',up?a:a-12,up?b-12:b);if(drag?.mode!=='piece')T.fail('piece not lifted');fire(tray,'pointermove',x,y);fire(tray,'pointerup',x,y);await wait(205)};
+    const o=$('#jigBoard').getBoundingClientRect(),left=()=>j.p.map((_,k)=>k).filter(k=>!jig.done.has(k));
+    if(!from){const c=tray.children[0],[a,b]=mid(c),n=jig.done.size;fire(c,'pointerdown',a,b);for(let i=1;i<5;i++)fire(tray,'pointermove',up?a-i*12:a,up?b:b-i*12);if(drag.mode!=='scroll'||!(up?tray.scrollLeft:tray.scrollTop)&&(up?tray.scrollWidth>tray.clientWidth+50:tray.scrollHeight>tray.clientHeight+50))T.fail('tray does not scroll');fire(tray,'pointerup',a,b);if(jig.done.size!==n)T.fail('scrolling placed a piece')}
+    while(left().length&&jig.done.size<to){const k=left()[0],p=jig.pics[k],n=jig.done.size;
+      if(n%9===0){await move(k,o.left+4,o.top+4);if(jig.done.size!==n)T.fail('accepted in the wrong place');if(getComputedStyle($('#jigFloat')).display!=='none')T.fail('piece left floating')}
+      const r=10*Math.random(),q=6.28*Math.random();await move(k,o.left+p.x+r*Math.cos(q),o.top+p.y+r*Math.sin(q));if(jig.done.size!==n+1||[...tray.children].length!==j.p.length-n-1)T.fail('piece not placed '+j.n+' '+k)}
+    const s=JSON.parse(localStorage.getItem(jig.key));if(s.length!==jig.done.size)T.fail('not saved');return[jig.done.size,j.p.length]}
 }"""
 with sync_playwright() as p:
     b = p.chromium.launch(); errs = []
@@ -49,6 +58,13 @@ with sync_playwright() as p:
                 res = pg.evaluate(f'T.{run}({n * 6 // 10},{n})'); assert res[0] == res[1] == n, res
                 pg.wait_for_timeout(120); shot(f'{mode}-{k}-done'); assert pg.locator('.again:visible').count() == 1; pg.evaluate('goBack()')
             pg.wait_for_timeout(300); assert pg.locator('.got').count() == len(counts); pg.click('#picker [data-go=home]')
+        pg.click('[data-go=puzzles]'); pg.wait_for_timeout(600); shot('puzzles-pick'); counts = pg.evaluate('JIGSAWS.map(j=>j.p.length)'); assert counts == sorted(counts) and counts[0] == 10 and counts[-1] == 50
+        for k, n in enumerate(counts):
+            pg.locator('#pickGrid .card').nth(k).click(); pg.evaluate(f'T.jig(0,{n // 2})'); shot(f'puzzles-{k}-half')
+            if k == 0: # the picture underneath can be switched off, and that is remembered
+                ink = "(()=>{const c=$('#jigCv');return c.toDataURL().length})()"; a = pg.evaluate(ink); pg.click('#jigGuide'); assert pg.evaluate(ink) < a; shot('puzzles-no-guide'); pg.evaluate('goBack()'); pg.locator('#pickGrid .card').nth(0).click(); assert pg.evaluate('jig.done.size') == n // 2 and pg.locator('#jigGuide').get_attribute('aria-pressed') == 'false'; pg.click('#jigGuide'); pg.click('#jigHint')
+            res = pg.evaluate(f'T.jig({n // 2},{n})'); assert res == [n, n], res; pg.wait_for_timeout(150); shot(f'puzzles-{k}-done'); assert pg.locator('#jigAgain').is_visible(); pg.evaluate('goBack()')
+        assert pg.locator('.got').count() == 10; pg.click('#picker [data-go=home]')
         # two fingers zoom in, one finger moves, neither colors anything
         pg.click('[data-go=numbers]'); pg.locator('#pickGrid .card').nth(9).click()
         k = pg.evaluate("(()=>{num.done.clear();num.sel=1;drawNum();const e=$('#numSvg'),r=e.getBoundingClientRect(),f=(t,id,x,y)=>e.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));f('pointerdown',1,.4,.5);f('pointerdown',2,.6,.5);f('pointermove',1,.2,.5);f('pointermove',2,.8,.5);f('pointerup',1,.2,.5);f('pointerup',2,.8,.5);const z=numZoom.v.k,x=numZoom.v.x;f('pointerdown',1,.5,.5);f('pointermove',1,.4,.5);f('pointerup',1,.4,.5);return[z,numZoom.v.x<x,num.done.size]})()")
@@ -57,6 +73,6 @@ with sync_playwright() as p:
         r = pg.locator('.wk').nth(0).bounding_box(); y = r['y'] + r['height'] * .9
         pg.mouse.move(r['x'] + 5, y); pg.mouse.down(); assert pg.locator('.down').count() == 1
         pg.mouse.move(r['x'] + r['width'] * 1.5, y); assert pg.locator('.down').get_attribute('data-m') == '62'; pg.mouse.up(); assert pg.locator('.down').count() == 0
-        pg.click('#piano [data-go=home]'); pg.click('[data-go=art]'); pg.wait_for_timeout(600); assert pg.locator('#galGrid .card').count() == 34, 'finished puzzles missing from My Art'; shot('gallery')
+        pg.click('#piano [data-go=home]'); pg.click('[data-go=art]'); pg.wait_for_timeout(600); assert pg.locator('#galGrid .card').count() == 44, 'finished puzzles missing from My Art'; shot('gallery')
         pg.close(); print(size, 'ok', flush=True)
     assert not errs, errs[:3]

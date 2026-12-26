@@ -14,9 +14,9 @@ button{font:inherit;cursor:pointer}
 /* home */
 #home{align-items:center;justify-content:center;gap:4vmin;background:linear-gradient(#fff7e6,#ffe0b2)}
 #title{margin:0;font-size:min(13vmin,110px);line-height:1.1;letter-spacing:.02em}
-.row{display:grid;gap:4vmin;grid-template-columns:repeat(3,auto)}
-@media (orientation:portrait){.row{grid-template-columns:repeat(2,auto)}}
-.big{width:min(30vmin,260px);aspect-ratio:1;border:0;border-radius:6vmin;background:var(--c);color:#fff;font-size:min(5vmin,40px);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;box-shadow:0 1.2vmin 0 rgba(0,0,0,.2)}
+.row{--s:min(30vmin,260px,21vw);display:flex;flex-wrap:wrap;justify-content:center;gap:4vmin;width:calc(4*var(--s) + 13vmin)}
+@media (orientation:portrait){.row{--s:min(30vmin,17.5vh);width:calc(2*var(--s) + 5vmin)}}
+.big{width:var(--s);aspect-ratio:1;border:0;border-radius:6vmin;background:var(--c);color:#fff;font-size:min(5vmin,40px);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;box-shadow:0 1.2vmin 0 rgba(0,0,0,.2)}
 .big:active{transform:translateY(.8vmin);box-shadow:0 .4vmin 0 rgba(0,0,0,.2)}
 .big span{font-size:min(13vmin,110px);line-height:1}
 .big svg{width:min(13vmin,110px);height:min(13vmin,110px)}
@@ -122,6 +122,25 @@ header h2{margin:0;font-size:28px;flex:1}
 #piano:not(.letters) #keys span{visibility:hidden}
 .grid{grid-auto-rows:max-content}
 .card{position:relative;content-visibility:auto}
+.card .size{position:absolute;left:8px;bottom:8px;min-width:40px;padding:3px 9px;border-radius:20px;background:#8c5cd6;color:#fff;font-weight:800;font-size:20px}
+#jigs{flex-direction:row;background:linear-gradient(#ffeccb,#ffdcb0)}
+.jbar{display:flex;flex-direction:column;gap:10px;padding:10px;flex-shrink:0}
+.jbar .btn{width:clamp(52px,11vmin,84px);height:clamp(52px,11vmin,84px);background:#fff;font-size:clamp(26px,5.5vmin,42px)}
+#jigGuide[aria-pressed=true]{border-color:#2e7d32}
+#jigGuide[aria-pressed=false]{filter:grayscale(1);opacity:.6}
+#jigCount{margin-top:auto;padding:8px 0;border-radius:99px;background:#ffcf3f;text-align:center;font-size:clamp(13px,2.4vmin,20px)}
+#jigBoard{flex:1;min-width:0;min-height:0;position:relative}
+#jigCv{position:absolute;inset:0;width:100%;height:100%}
+#jigSpot{position:absolute;border-radius:50%;opacity:0;pointer-events:none;background:rgba(255,207,63,.75);box-shadow:0 0 0 8px #ff8a2f}
+.lit{animation:lit 1.6s}
+@keyframes lit{0%,40%,80%{opacity:0;transform:scale(1.2)}20%,60%{opacity:1;transform:scale(.9)}100%{opacity:0}}
+#jigTray{margin:12px;border-radius:28px;background:#fff;overflow:hidden;touch-action:none;flex-shrink:0;width:clamp(190px,26vw,330px);display:grid;grid-template-columns:1fr 1fr;align-content:start;padding:6px}
+#jigTray:empty{display:flex;align-items:center;justify-content:center}
+#jigTray:empty::after{content:"⭐";font-size:90px}
+.jcell{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center}
+.jcell canvas{pointer-events:none;filter:drop-shadow(0 3px 2px rgba(43,37,64,.25))}
+.gone{opacity:.15}
+#jigFloat{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:5;filter:drop-shadow(0 12px 9px rgba(43,37,64,.4))}
 .card .got{position:absolute;right:6px;top:2px;font-size:34px}
 @media (orientation:portrait){
   .mode{flex-direction:column-reverse}
@@ -130,6 +149,10 @@ header h2{margin:0;font-size:28px;flex:1}
   .two .btn{height:var(--b)}
   #blks .zoom{bottom:50px}
   .prog{order:3;width:100%}
+  #jigs{flex-direction:column}
+  .jbar{flex-direction:row;align-items:center}
+  #jigCount{margin:0 0 0 auto;padding:10px 18px;font-size:18px}
+  #jigTray{width:auto;height:clamp(180px,27vh,330px);grid-template-columns:none;grid-template-rows:1fr 1fr;grid-auto-flow:column;grid-auto-columns:calc((clamp(180px,27vh,330px) - 12px)/2);justify-content:start}
   #blkLayers{width:auto;left:10px;flex-direction:row-reverse;justify-content:center}
   #blkLayers b,#blkLayers .now{width:auto;flex:1;height:30px;font-size:16px}
   #keys{flex-direction:column;gap:14px}
@@ -147,6 +170,7 @@ header h2{margin:0;font-size:28px;flex:1}
     <button class="big" data-go="color" style="--c:#42a5f5"><span>🎨</span>Color</button>
     <button class="big" data-go="numbers" style="--c:#8e24aa"><svg aria-hidden="true" viewBox="0 0 100 100"><g stroke="#ffffff" stroke-width="5"><path d="M50 50 L50 6 A44 44 0 0 1 88 72 Z" fill="#fdd835"></path><path d="M50 50 L88 72 A44 44 0 0 1 12 72 Z" fill="#66bb6a"></path><path d="M50 50 L12 72 A44 44 0 0 1 50 6 Z" fill="#ff7043"></path></g><g font-family="system-ui, Roboto, sans-serif" font-weight="800" font-size="27" text-anchor="middle" fill="#222222"><text x="69" y="46">1</text><text x="50" y="84">2</text><text x="31" y="46">3</text></g></svg>Numbers</button>
     <button class="big" data-go="blocks" style="--c:#00897b"><svg aria-hidden="true" viewBox="0 0 100 100"><g stroke-width="4" stroke-linejoin="round"><path d="M27 48 L47 58 L27 68 L7 58 Z" fill="#6cb8ff" stroke="#6cb8ff"></path><path d="M7 60 L27 70 L27 92 L7 82 Z" fill="#2f86e0" stroke="#2f86e0"></path><path d="M47 60 L27 70 L27 92 L47 82 Z" fill="#1c69b8" stroke="#1c69b8"></path><path d="M73 48 L93 58 L73 68 L53 58 Z" fill="#ff8a80" stroke="#ff8a80"></path><path d="M53 60 L73 70 L73 92 L53 82 Z" fill="#e53935" stroke="#e53935"></path><path d="M93 60 L73 70 L73 92 L93 82 Z" fill="#b72320" stroke="#b72320"></path><path d="M50 8 L70 18 L50 28 L30 18 Z" fill="#ffee7d" stroke="#ffee7d"></path><path d="M30 20 L50 30 L50 52 L30 42 Z" fill="#fdd835" stroke="#fdd835"></path><path d="M70 20 L50 30 L50 52 L70 42 Z" fill="#e0ab12" stroke="#e0ab12"></path></g></svg>Blocks</button>
+    <button class="big" data-go="puzzles" style="--c:#c2410c"><span>🧩</span>Puzzles</button>
     <button class="big" data-go="piano" style="--c:#d81b60"><span>🎹</span>Piano</button>
     <button class="big" data-go="art" style="--c:#66bb6a"><span>🖼️</span>My Art</button>
   </div>
@@ -199,6 +223,13 @@ header h2{margin:0;font-size:28px;flex:1}
   <div class="stage2" id="blkStage"><canvas id="blkCv" class="full"></canvas><canvas id="blkGoal"></canvas><div id="blkLayers"></div><div class="zoom"><button class="btn" data-zoom="1.6" aria-label="Zoom in">＋</button><button class="btn" data-zoom=".625" aria-label="Zoom out">－</button></div><button class="again hold" id="blkAgain" hidden>Build again</button></div>
 </section>
 
+<section id="jigs" class="screen" hidden>
+  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="jigGuide" aria-label="Show the picture underneath">👁️</button><button class="btn" id="jigHint" aria-label="Show me where">💡</button><b id="jigCount"></b></div>
+  <div id="jigBoard"><canvas id="jigCv"></canvas><div id="jigSpot"></div><button class="again hold" id="jigAgain" hidden>Play again</button></div>
+  <div id="jigTray"></div>
+  <canvas id="jigFloat"></canvas>
+</section>
+
 <section id="piano" class="screen" hidden>
   <div class="top"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="abc" role="switch" aria-label="Note letters">A B C<i></i></button></div>
   <div id="keys"></div>
@@ -208,6 +239,7 @@ header h2{margin:0;font-size:28px;flex:1}
 
 <script src="pictures.js"></script>
 <script src="scenes.js"></script>
+<script src="jigsaws.js"></script>
 <script>
 const W=1600,H=1000,$=s=>document.querySelector(s);
 
@@ -301,7 +333,7 @@ async function go(w){
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-window.goBack=()=>{if(cur==='viewer')go('art');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur!=='home')go('home')};
+window.goBack=()=>{if(cur==='viewer')go('art');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur==='jigs')go('puzzles');else if(cur!=='home')go('home')};
 window.saveNow=saveNow;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
@@ -311,12 +343,13 @@ $('#title').innerHTML=[...'PlayPen'].map((c,i)=>`<span style="color:${COLORS[(i*
 const PICK={
   color:['Pick a picture',()=>PAGES,p=>`<img src="${svgUri(p.b)}" alt="">`,()=>false,i=>openEditor(i)],
   numbers:['Pick a picture',()=>NUMS,p=>`<svg viewBox="${numBox(p)}">${numInner(p,new Set(store.get('num:'+p.n,[])))}</svg>`,p=>store.get('num:'+p.n,[]).length===p.r.length,i=>openNum(i)],
-  blocks:['Pick something to build',()=>MODELS,m=>thumb(m,480,300),m=>store.get('blk:'+m.n,[]).length===m.v.length,i=>openBlk(i)]
+  blocks:['Pick something to build',()=>MODELS,m=>thumb(m,480,300),m=>store.get('blk:'+m.n,[]).length===m.v.length,i=>openBlk(i)],
+  puzzles:['Pick a puzzle',()=>JIGSAWS,j=>jigThumb(j,480,300),j=>store.get('jig:'+j.n,[]).length===j.p.length,i=>openJig(i),j=>j.p.length]
 };
 function buildPicker(w){
-  const[title,list,pic,won,open]=PICK[w],g=$('#pickGrid');$('#pickTitle').textContent=title;g.innerHTML='';g.scrollTop=0;
+  const[title,list,pic,won,open,size]=PICK[w],g=$('#pickGrid');$('#pickTitle').textContent=title;g.innerHTML='';g.scrollTop=0;
   list().forEach((p,i)=>{const b=document.createElement('button');b.className='card';b.setAttribute('aria-label',p.n);
-    const x=pic(p);if(x.nodeType)b.append(x);else b.innerHTML=x;if(won(p))b.insertAdjacentHTML('beforeend','<span class="got">⭐</span>');b.onclick=()=>open(i);g.append(b)});
+    const x=pic(p);if(x.nodeType)b.append(x);else b.innerHTML=x;if(won(p))b.insertAdjacentHTML('beforeend','<span class="got">⭐</span>');if(size)b.insertAdjacentHTML('beforeend',`<span class="size">${size(p)}</span>`);b.onclick=()=>open(i);g.append(b)});
 }
 let urls=[];
 async function buildGallery(){
@@ -732,6 +765,93 @@ function tapBlk(px,py){
 $('#blkTurn').onclick=()=>{blk.q=(blk.q+1)%4;blkZoom.reset();blkZoom.commit()};
 hold($('#blkAgain'),()=>{blk.done.clear();blk.sel=0;store.set(blk.key,[]);drawBlk()});
 addEventListener('resize',()=>{if(cur==='blks'){fitSide($('#blks .side'),blk.m.k.length);blkZoom.reset();blkZoom.commit()}else if(cur==='nums'){numZoom.reset();sizeNum()}});
+
+/* ================= jigsaw puzzles ================= */
+/* JIGSAWS (jigsaws.js), easiest first: s = outline, b = its box, a = picture as [path, color, opacity], p = pieces as [path, box].
+   A puzzle of loose bones also has o = the art of each bone and g = its group: bones of one group look alike, so either place is right. */
+JIGSAWS.forEach(j=>{j.S=new Path2D(j.s);j.A=j.a.map(([d])=>new Path2D(d));j.P=j.p.map(([d])=>new Path2D(d));j.O=j.o&&j.o.map(l=>l.map(([d])=>new Path2D(d)))});
+const jigLayers=(g,paths,list)=>list.forEach(([,c,o],i)=>{g.globalAlpha=o??1;g.fillStyle=c;g.fill(paths[i],'evenodd');g.globalAlpha=1});
+function jigPiece(g,j,k){
+  g.save();g.clip(j.P[k],'evenodd');
+  if(j.o)jigLayers(g,j.O[k],j.o[k]);else{g.fillStyle='#fff';g.fill(j.P[k]);jigLayers(g,j.A,j.a);g.translate(3,4);g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=10;g.stroke(j.P[k])}
+  g.restore();g.strokeStyle=j.o?'rgba(63,50,40,.75)':'rgba(59,51,80,.4)';g.lineWidth=j.o?5:4;g.lineJoin='round';g.stroke(j.P[k]);
+}
+const jigBack=(g,j)=>{if(j.o){g.fillStyle='#fff';g.fill(j.S);jigLayers(g,j.A,j.a)}};   // bones lie on the body
+const jigAll=(g,j)=>{jigBack(g,j);j.p.forEach((_,k)=>jigPiece(g,j,k))};
+const jigFit=(j,w,h,m)=>{const[x0,y0,x1,y1]=j.b,k=Math.min((w-2*m)/(x1-x0),(h-2*m)/(y1-y0));return{k,x:w/2-(x0+x1)/2*k,y:h/2-(y0+y1)/2*k}};
+function jigThumb(j,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;setTimeout(()=>{const g=c.getContext('2d'),f=jigFit(j,w,h,14);g.setTransform(f.k,0,0,f.k,f.x,f.y);jigAll(g,j)});return c}
+
+let jig=null;   // {j, key, done:Set, order: pieces as they lie in the tray, view, pics: ready-drawn pieces}
+const jigBoard=$('#jigBoard'),jigTray=$('#jigTray'),jigFloat=$('#jigFloat'),jigDpr=()=>Math.min(2,devicePixelRatio||1);
+function openJig(i){
+  const j=JIGSAWS[i],key='jig:'+j.n,order=j.p.map((_,k)=>k);
+  for(let k=order.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[order[k],order[r]]=[order[r],order[k]]}
+  jig={j,key,order,done:new Set(store.get(key,[]))};$('#jigGuide').setAttribute('aria-pressed',store.get('jigGuide',true));show('jigs');layJig();
+}
+function layJig(){   // draw every piece once at its real size; moving it is then only moving a picture
+  const{j}=jig,w=jigBoard.clientWidth,h=jigBoard.clientHeight,f=jig.view=jigFit(j,w,h,Math.min(w,h)*.04+6),r=jigDpr();
+  jig.pics=j.p.map(([,x0,y0,x1,y1],k)=>{const c=document.createElement('canvas'),m=4;c.width=((x1-x0)*f.k+2*m)*r;c.height=((y1-y0)*f.k+2*m)*r;
+    const g=c.getContext('2d');g.setTransform(f.k*r,0,0,f.k*r,(m-x0*f.k)*r,(m-y0*f.k)*r);jigPiece(g,j,k);return{c,w:c.width/r,h:c.height/r,x:f.x+(x0+x1)/2*f.k,y:f.y+(y0+y1)/2*f.k}});
+  const g=jig.guide=document.createElement('canvas');g.width=w*r;g.height=h*r;const t=g.getContext('2d');t.setTransform(f.k*r,0,0,f.k*r,f.x*r,f.y*r);
+  if(j.o)j.p.forEach((_,k)=>jigPiece(t,j,k));else jigLayers(t,j.A,j.a);
+  drawJigBoard();fillJigTray();
+}
+function drawJigBoard(){
+  const{j,done,view:f}=jig,c=$('#jigCv'),r=jigDpr(),g=c.getContext('2d');c.width=jig.guide.width;c.height=jig.guide.height;
+  const unit=()=>g.setTransform(f.k*r,0,0,f.k*r,f.x*r,f.y*r);unit();
+  g.fillStyle='rgba(255,255,255,.75)';g.fill(j.S,'evenodd');jigBack(g,j);
+  if(store.get('jigGuide',true)){g.setTransform(1,0,0,1,0,0);g.globalAlpha=j.o?.3:.2;g.drawImage(jig.guide,0,0);g.globalAlpha=1;unit()}
+  const s=Math.max(13,5/f.k);g.strokeStyle='#6d5bb0';g.lineWidth=s;g.lineCap='round';g.setLineDash([.1,s*2.3]);g.stroke(j.S);g.setLineDash([]);
+  j.p.forEach((_,k)=>{if(done.has(k))jigPiece(g,j,k)});
+  $('#jigCount').textContent=done.size===j.p.length?'✓':`${done.size} / ${j.p.length}`;$('#jigAgain').hidden=done.size<j.p.length;
+}
+function fillJigTray(){
+  const{order,done,pics}=jig,at=[jigTray.scrollLeft,jigTray.scrollTop],cell=parseFloat(getComputedStyle(jigTray).getPropertyValue('--cell'))||0;
+  jigTray.replaceChildren(...order.filter(k=>!done.has(k)).map(k=>{const b=document.createElement('div'),p=pics[k];b.className='jcell';b.dataset.k=k;b.append(p.c);return b}));
+  const size=(jigTray.firstElementChild?.clientWidth||cell)*.88;
+  jigTray.childNodes.forEach(b=>{const p=pics[b.dataset.k],m=Math.max(p.w,p.h),z=Math.min(size/m,Math.max(1,size*.5/m));p.c.style.width=p.w*z+'px';p.c.style.height=p.h*z+'px';p.z=z});
+  [jigTray.scrollLeft,jigTray.scrollTop]=at;
+}
+let drag=null;   // {id, k, el: its place in the tray, x, y, t, mode: null, 'piece' or 'scroll', v: scroll speed}
+const jigUp=()=>innerHeight>innerWidth;   // upright: the tray is at the bottom and scrolls sideways
+function lift(x,y){
+  const p=jig.pics[drag.k];drag.mode='piece';drag.el.classList.add('gone');jigFloat.width=p.c.width;jigFloat.height=p.c.height;jigFloat.getContext('2d').drawImage(p.c,0,0);
+  Object.assign(jigFloat.style,{width:p.w+'px',height:p.h+'px',display:'block',transition:'none'});floatAt(x,y,p.z);void jigFloat.offsetWidth;jigFloat.style.transition='scale .12s';jigFloat.style.scale=1;
+}
+const floatAt=(x,y,z)=>{const p=jig.pics[drag.k];jigFloat.style.translate=`${x-p.w/2}px ${y-p.h/2}px`;if(z)jigFloat.style.scale=z};
+jigTray.addEventListener('pointerdown',e=>{
+  if(drag)return;e.preventDefault();const el=e.target.closest('.jcell');try{jigTray.setPointerCapture(e.pointerId)}catch(x){}
+  drag={id:e.pointerId,k:el?+el.dataset.k:-1,el,x:e.clientX,y:e.clientY,t:performance.now(),mode:null,v:0};
+  if(el){const me=drag;setTimeout(()=>{if(drag===me&&!me.mode)lift(me.x,me.y)},220)}   // resting on a piece picks it up
+});
+jigTray.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id||drag.mode==='drop')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,up=jigUp(),out=up?-dy:-dx,along=Math.abs(up?dx:dy);
+  if(!drag.mode){if(Math.hypot(dx,dy)<8)return;if(drag.el&&out>along*.5)lift(e.clientX,e.clientY);else drag.mode='scroll'}   // towards the board takes the piece, along the tray scrolls
+  if(drag.mode==='piece')floatAt(e.clientX,e.clientY);
+  else{const d=up?dx:dy;drag.v=d;up?jigTray.scrollLeft-=d:jigTray.scrollTop-=d}
+  drag.x=e.clientX;drag.y=e.clientY;
+});
+const endDrag=e=>{
+  if(!drag||e.pointerId!==drag.id||drag.mode==='drop')return;const me=drag;
+  if(me.mode!=='piece'){drag=null;const up=jigUp(),go=()=>{if(drag||Math.abs(me.v)<.5)return;up?jigTray.scrollLeft-=me.v:jigTray.scrollTop-=me.v;me.v*=.94;requestAnimationFrame(go)};if(me.mode)go();return}
+  const{j,done,pics}=jig,o=jigBoard.getBoundingClientRect(),x=me.x-o.left,y=me.y-o.top,g=j.g?j.g[me.k]:0,p=pics[me.k];
+  // the closest free place this piece may take; a finger is not precise, so near is good enough
+  const spot=e.type==='pointerup'&&pics.map((q,k)=>[Math.hypot(q.x-x,q.y-y),k]).filter(([d,k])=>!done.has(k)&&(k===me.k||g&&j.g[k]===g)&&d<Math.max(36,Math.min(p.w,p.h)*.45)).sort((a,b)=>a[0]-b[0])[0];
+  me.mode='drop';jigFloat.style.transition='translate .18s,scale .18s';
+  if(spot){const q=pics[spot[1]];floatAt(o.left+q.x,o.top+q.y)}else{const r=me.el.getBoundingClientRect();floatAt(r.left+r.width/2,r.top+r.height/2,p.z)}
+  if(spot){done.add(spot[1]);store.set(jig.key,[...done])}   // saved before the animation, so leaving now loses nothing
+  const mine=jig;setTimeout(()=>{
+    jigFloat.style.display='none';drag=null;if(jig!==mine||cur!=='jigs')return;me.el.classList.remove('gone');
+    if(spot){drawJigBoard();fillJigTray();if(done.size===j.p.length)saveArt(c=>{c.fillStyle='#ffeccb';c.fillRect(0,0,W,H);const f=jigFit(j,W,H,50);c.setTransform(f.k,0,0,f.k,f.x,f.y);jigAll(c,j)})}
+  },190);
+};
+['pointerup','pointercancel'].forEach(n=>jigTray.addEventListener(n,endDrag));
+$('#jigGuide').onclick=e=>{const on=!store.get('jigGuide',true);store.set('jigGuide',on);e.currentTarget.setAttribute('aria-pressed',on);drawJigBoard()};
+$('#jigHint').onclick=()=>{   // wiggles the first piece in view and lights up its place
+  const t=jigTray.getBoundingClientRect(),el=[...jigTray.children].find(b=>{const r=b.getBoundingClientRect();return r.top>=t.top-9&&r.left>=t.left-9});if(!el)return;
+  const p=jig.pics[el.dataset.k],s=$('#jigSpot');wiggle([el]);Object.assign(s.style,{left:p.x-p.w/2+'px',top:p.y-p.h/2+'px',width:p.w+'px',height:p.h+'px'});s.classList.remove('lit');void s.offsetWidth;s.classList.add('lit')};
+hold($('#jigAgain'),()=>{jig.done.clear();store.set(jig.key,[]);drawJigBoard();fillJigTray()});
+addEventListener('resize',()=>{if(cur==='jigs')layJig()});
 
 /* ================= piano ================= */
 const NOTES={C:['#e53935',0],D:['#fb8c00',2],E:['#fdd835',4],F:['#2e7d32',5],G:['#26c6da',7],A:['#1e74c9',9],B:['#8e24aa',11]};

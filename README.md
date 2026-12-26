@@ -16,6 +16,6 @@ Offline drawing and coloring app for kids. No ads, no accounts, no internet perm
 ## Notes
 - The back button walks back through the app and never exits from the home screen. Parents leave with the Home gesture.
 - Clear-all and delete need a 1.5 second press and hold.
-- Modes: Draw, Color, Numbers (color by number), Blocks (3D, layer by layer), Piano. Puzzle progress is kept on the tablet.
-- The app is `app/src/main/assets/index.html`. The detailed pictures and block scenes are in `pictures.js` and `scenes.js` beside it, made by `tools/pics.py` and `tools/scenes.mjs`.
+- Modes: Draw, Color, Numbers (color by number), Blocks (3D, layer by layer), Puzzles (shaped jigsaws), Piano. Puzzle progress is kept on the tablet.
+- The app is `app/src/main/assets/index.html`. The detailed pictures, block scenes and jigsaws are in `pictures.js`, `scenes.js` and `jigsaws.js` beside it, made by `tools/pics.py`, `tools/scenes.mjs` and `tools/jigsaws.py`.
 - `python3 tests/check.py` plays every puzzle to the end.

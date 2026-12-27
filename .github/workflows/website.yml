@@ -9,17 +9,22 @@ permissions:
   id-token: write
 concurrency: { group: pages }
 jobs:
-  publish:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/website.py site
       - uses: actions/upload-pages-artifact@v5
         with: { path: site }
+  # A job of its own: right after the upload, GitHub may not list the files yet, and a re-run must not upload them twice.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       # Needs Settings > Pages > Source set to "GitHub Actions" once.
       - uses: actions/deploy-pages@v5
         id: pages

@@ -1,5 +1,5 @@
 """Plays every puzzle to the end in a browser, with real taps. Run: python3 tests/check.py [folder for screenshots] [screen sizes]"""
-import pathlib, sys, threading, functools, http.server
+import os, pathlib, sys, threading, functools, http.server
 from playwright.sync_api import sync_playwright
 from space import play_space
 from draw import play_draw
@@ -57,7 +57,7 @@ window.T={
     if(down)at('pointerup',0,0);if(city.saved<goal)T.fail('cannot reach a fire at '+[city.x,city.z]);return Math.round(t-24)}
 }"""
 with sync_playwright() as p:
-    b = p.chromium.launch(); errs = []
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None); errs = []
     for size, (w, h) in SIZES.items():
         pg = b.new_page(viewport={'width': w, 'height': h}); pg.set_default_timeout(8000); pg.on('pageerror', lambda e: errs.append(e.stack or str(e)))
         pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); pg.evaluate(f'void eval({DRIVER!r})')
@@ -108,6 +108,30 @@ with sync_playwright() as p:
         pg.click('[data-go=numbers]'); pg.locator('#pickGrid .card').nth(9).click()
         k = pg.evaluate("(()=>{num.done.clear();num.sel=1;drawNum();const e=$('#numSvg'),r=e.getBoundingClientRect(),f=(t,id,x,y)=>e.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));f('pointerdown',1,.4,.5);f('pointerdown',2,.6,.5);f('pointermove',1,.2,.5);f('pointermove',2,.8,.5);f('pointerup',1,.2,.5);f('pointerup',2,.8,.5);const z=numZoom.v.k,x=numZoom.v.x;f('pointerdown',1,.5,.5);f('pointermove',1,.4,.5);f('pointerup',1,.4,.5);return[z,numZoom.v.x<x,num.done.size]})()")
         assert k[0] > 2.5 and k[1] and k[2] == 0, k; pg.click('#nums [data-go=home]')
+        # the bakery: every level can be won by drawing the belts that the light bulb asks for, with real drags; time is moved by hand
+        pg.click('[data-go=bakes]'); assert pg.locator('#pickGrid .card').count() == 12; shot('bakes-pick')
+        run = lambda s: pg.evaluate(f'(()=>{{for(let i=0;i<{s * 20};i++)bakeStep(.05);drawBake()}})()')
+        def drag(a, b, bend=0):
+            o = pg.locator('#bakeCv').bounding_box(); pg.mouse.move(o['x'] + a[0], o['y'] + a[1]); pg.mouse.down()
+            for q in (.3, .6, 1): pg.mouse.move(o['x'] + a[0] + (b[0] - a[0]) * q, o['y'] + a[1] + (b[1] - a[1]) * q + bend * (q < 1), steps=3)
+            pg.mouse.up()
+        belts = lambda: pg.evaluate('bake.belts.length'); node = lambda i: pg.evaluate(f'[bake.nodes[{i}].x,bake.nodes[{i}].y]')
+        for k in range(12):
+            pg.locator('#pickGrid .card').nth(k).click(); pg.locator('#bakery').wait_for(); pg.evaluate('cancelAnimationFrame(bakeRaf)'); assert fits('#bakery .jbar .btn')
+            assert pg.evaluate("(()=>{const{nodes:n,s,w,h}=bake;return n.every((a,i)=>a.x>s*.5&&a.x<w-s*.5&&a.y>s*.5&&a.y<h-s*.5&&n.every((b,j)=>i===j||Math.hypot(a.x-b.x,a.y-b.y)>s*1.15))})()"), ('things too close or off screen', size, k)
+            if k == 3: # wheat in the pie maker, which wants flour: a yuck face, then the belt goes away; a tap takes a belt away; letting go nowhere leaves nothing
+                drag(node(1), node(3)); assert belts() == 1; run(4); shot('bake-yuck'); run(9); assert belts() == 0 and pg.evaluate('!bake.nodes[3].have.wheat'), 'a wrong belt stays'
+                drag(node(0), node(3)); x, y = pg.evaluate('bake.belts[0].pts[Math.floor(bake.belts[0].pts.length/2)]'); o = pg.locator('#bakeCv').bounding_box(); pg.mouse.click(o['x'] + x, o['y'] + y); assert belts() == 0, 'a tap does not take the belt away'
+                a = node(0); drag(a, pg.evaluate('[bake.w*(bake.up?.45:.2),bake.h*(bake.up?.24:.45)]')); assert belts() == 0
+            if k == 4: # the cow gives what the other one likes: milk to the mixer, butter to the cat, and a missing belt stops nothing
+                drag(node(1), node(2)); drag(node(1), node(4)); assert pg.evaluate('bake.belts.map(b=>b.t).join()') == 'milk,butter'; run(20); assert pg.evaluate('bake.nodes[4].got') == 3; pg.evaluate('bake.belts=[]')
+            for n in range(16):
+                f = pg.evaluate('(()=>{const f=nextBelt();return f&&f.map(n=>[n.x,n.y])})()')
+                if not f: break
+                drag(*(f[::-1] if n == 1 else f), 14); assert belts() == n + 1, ('belt not made', size, k, n)
+            run(6 + 4 * n); shot(f'bake-{k}'); run(60); assert pg.evaluate('!!bake.won&&baked(BAKES[bake.i])'), ('level cannot be won', size, k)
+            pg.evaluate('bakeLoop(performance.now())'); assert fits('#bakeEnd .btn'); pg.evaluate('goBack()')
+        assert pg.locator('.got').count() == 12; pg.click('#picker [data-go=home]')
         pg.click('[data-go=piano]'); assert pg.locator('.wk').count() == 15 and pg.locator('.bk').count() == 10
         r = pg.locator('.wk').nth(0).bounding_box(); y = r['y'] + r['height'] * .9
         pg.mouse.move(r['x'] + 5, y); pg.mouse.down(); assert pg.locator('.down').count() == 1

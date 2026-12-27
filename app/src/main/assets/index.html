@@ -142,6 +142,22 @@ header h2{margin:0;font-size:28px;flex:1}
 .jcell canvas{pointer-events:none;filter:drop-shadow(0 3px 2px rgba(43,37,64,.25))}
 .gone{opacity:.15}
 #jigFloat{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:5;filter:drop-shadow(0 12px 9px rgba(43,37,64,.4))}
+#wash{flex-direction:row;background:#fff}
+#washStage{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+#washCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#washProg{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:clamp(28px,6vmin,46px);line-height:1}
+#washProg div{flex:1;width:clamp(22px,4vmin,34px);border-radius:99px;background:#e1edf6;overflow:hidden;display:flex;flex-direction:column-reverse}
+#washBar{height:var(--v);border-radius:99px;background:#1e88e5;transition:height .2s,width .2s}
+.won .turn{display:none}
+#wash .jbar .btn{background:#eee}
+.turn{position:absolute;width:clamp(58px,14vmin,104px);height:clamp(58px,14vmin,104px);border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.turn svg{width:60%;fill:none;stroke:#0277bd;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.turn:active{background:#fdd835}
+.l,.r{top:50%;translate:0 -50%}.l{left:2%}.r{right:2%}
+.u,.d{left:50%;translate:-50%}.u{top:2%}.d{bottom:2%}
+#washEnd{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:space-between;padding:0 4%;pointer-events:none}
+#washEnd[hidden]{display:none}
+#washEnd .btn{width:clamp(72px,17vmin,130px);height:clamp(72px,17vmin,130px);border-radius:50%;background:#fdd835;font-size:clamp(36px,8vmin,64px);box-shadow:0 5px 0 rgba(0,0,0,.2);pointer-events:auto}
 .card .got{position:absolute;right:6px;top:2px;font-size:34px}
 @media (orientation:portrait){
   .mode{flex-direction:column-reverse}
@@ -150,7 +166,10 @@ header h2{margin:0;font-size:28px;flex:1}
   .two .btn{height:var(--b)}
   #blks .zoom{bottom:50px}
   .prog{order:3;width:100%}
-  #jigs{flex-direction:column}
+  #jigs,#wash{flex-direction:column}
+  #washProg{flex-direction:row-reverse}
+  #washProg div{width:auto;height:clamp(22px,4vmin,34px);flex-direction:row}
+  #washBar{height:auto;width:var(--v)}
   .jbar{flex-direction:row;align-items:center}
   #jigCount{margin:0 0 0 auto;padding:10px 18px;font-size:18px}
   #jigTray{width:auto;height:clamp(180px,27vh,330px);grid-template-columns:none;grid-template-rows:1fr 1fr;grid-auto-flow:column;grid-auto-columns:calc((clamp(180px,27vh,330px) - 12px)/2);justify-content:start}
@@ -172,6 +191,7 @@ header h2{margin:0;font-size:28px;flex:1}
     <button class="big" data-go="numbers" style="--c:#8e24aa"><svg aria-hidden="true" viewBox="0 0 100 100"><g stroke="#ffffff" stroke-width="5"><path d="M50 50 L50 6 A44 44 0 0 1 88 72 Z" fill="#fdd835"></path><path d="M50 50 L88 72 A44 44 0 0 1 12 72 Z" fill="#66bb6a"></path><path d="M50 50 L12 72 A44 44 0 0 1 50 6 Z" fill="#ff7043"></path></g><g font-family="system-ui, Roboto, sans-serif" font-weight="800" font-size="27" text-anchor="middle" fill="#222222"><text x="69" y="46">1</text><text x="50" y="84">2</text><text x="31" y="46">3</text></g></svg>Numbers</button>
     <button class="big" data-go="blocks" style="--c:#00897b"><svg aria-hidden="true" viewBox="0 0 100 100"><g stroke-width="4" stroke-linejoin="round"><path d="M27 48 L47 58 L27 68 L7 58 Z" fill="#6cb8ff" stroke="#6cb8ff"></path><path d="M7 60 L27 70 L27 92 L7 82 Z" fill="#2f86e0" stroke="#2f86e0"></path><path d="M47 60 L27 70 L27 92 L47 82 Z" fill="#1c69b8" stroke="#1c69b8"></path><path d="M73 48 L93 58 L73 68 L53 58 Z" fill="#ff8a80" stroke="#ff8a80"></path><path d="M53 60 L73 70 L73 92 L53 82 Z" fill="#e53935" stroke="#e53935"></path><path d="M93 60 L73 70 L73 92 L93 82 Z" fill="#b72320" stroke="#b72320"></path><path d="M50 8 L70 18 L50 28 L30 18 Z" fill="#ffee7d" stroke="#ffee7d"></path><path d="M30 20 L50 30 L50 52 L30 42 Z" fill="#fdd835" stroke="#fdd835"></path><path d="M70 20 L50 30 L50 52 L70 42 Z" fill="#e0ab12" stroke="#e0ab12"></path></g></svg>Blocks</button>
     <button class="big" data-go="puzzles" style="--c:#c2410c"><span>🧩</span>Puzzles</button>
+    <button class="big" data-go="toys" style="--c:#0277bd"><span>🧼</span>Wash</button>
     <button class="big" data-go="piano" style="--c:#d81b60"><span>🎹</span>Piano</button>
     <button class="big" data-go="art" style="--c:#66bb6a"><span>🖼️</span>My Art</button>
   </div>
@@ -231,6 +251,13 @@ header h2{margin:0;font-size:28px;flex:1}
   <canvas id="jigFloat"></canvas>
 </section>
 
+<section id="wash" class="screen" hidden>
+  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="washHint" aria-label="Show me where">💡</button><div id="washProg">⭐<div role="progressbar" aria-label="Washed" aria-valuemin="0" aria-valuemax="100"><i id="washBar"></i></div></div></div>
+  <div id="washStage"><canvas id="washCv"></canvas>
+    <button class="btn turn l" data-turn="-1,0" aria-label="Turn left"><svg viewBox="0 0 24 24" style="rotate:180deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button><button class="btn turn r" data-turn="1,0" aria-label="Turn right"><svg viewBox="0 0 24 24" style="rotate:0deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button><button class="btn turn u" data-turn="0,-1" aria-label="Turn up"><svg viewBox="0 0 24 24" style="rotate:-90deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button><button class="btn turn d" data-turn="0,1" aria-label="Turn down"><svg viewBox="0 0 24 24" style="rotate:90deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button>
+    <div id="washEnd" hidden><button class="btn" id="washAgain" aria-label="Wash again">🔁</button><button class="btn" id="washNext" aria-label="Next toy">➡️</button></div></div>
+</section>
+
 <section id="piano" class="screen" hidden>
   <div class="top"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="abc" role="switch" aria-label="Note letters">A B C<i></i></button></div>
   <div id="keys"></div>
@@ -241,6 +268,9 @@ header h2{margin:0;font-size:28px;flex:1}
 <script src="pictures.js"></script>
 <script src="scenes.js"></script>
 <script src="jigsaws.js"></script>
+<script src="three.js" defer></script>
+<script src="toys.js" defer></script>
+<script src="wash.js" defer></script>
 <script>
 const W=1600,H=1000,$=s=>document.querySelector(s);
 
@@ -334,7 +364,7 @@ async function go(w){
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-window.goBack=()=>{if(cur==='viewer')go('art');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur==='jigs')go('puzzles');else if(cur!=='home')go('home')};
+window.goBack=()=>{if(cur==='viewer')go('art');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur==='jigs')go('puzzles');else if(cur==='wash')go('toys');else if(cur!=='home')go('home')};
 window.saveNow=saveNow;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
@@ -345,7 +375,8 @@ const PICK={
   color:['Pick a picture',()=>PAGES,p=>`<img src="${svgUri(p.b)}" alt="">`,()=>false,i=>openEditor(i)],
   numbers:['Pick a picture',()=>NUMS,p=>`<svg viewBox="${numBox(p)}">${numInner(p,new Set(store.get('num:'+p.n,[])))}</svg>`,p=>store.get('num:'+p.n,[]).length===p.r.length,i=>openNum(i),p=>p.r[0][2][3]&&(p.r.some(r=>r[2][3].includes('−'))?'+ −':'+')],
   blocks:['Pick something to build',()=>MODELS,m=>thumb(m,480,300),m=>store.get('blk:'+m.n,[]).length===m.v.length,i=>openBlk(i)],
-  puzzles:['Pick a puzzle',()=>JIGSAWS,j=>jigThumb(j,480,300),j=>store.get('jig:'+j.n,[]).length===j.p.length,i=>openJig(i),j=>j.p.length]
+  puzzles:['Pick a puzzle',()=>JIGSAWS,j=>jigThumb(j,480,300),j=>store.get('jig:'+j.n,[]).length===j.p.length,i=>openJig(i),j=>j.p.length],
+  toys:['Pick a toy to wash',()=>TOYS,d=>toyThumb(d,480,300),d=>washWon(d),i=>openWash(i)]
 };
 function buildPicker(w){
   const[title,list,pic,won,open,size]=PICK[w],g=$('#pickGrid');$('#pickTitle').textContent=title;g.innerHTML='';g.scrollTop=0;
@@ -860,8 +891,9 @@ let ac=null;const fingers=new Map();   // finger -> key it is on
 $('#keys').innerHTML=['CDEFGAB','CDEFGABC'].map((oct,o)=>`<div class="oct" style="--k:${oct.length}">`+[...oct].map((n,i)=>{
   const midi=60+12*(o+(i>6))+NOTES[n][1],sharp='CDFGA'.includes(n)&&i<7;
   return`<div class="wk" data-m="${midi}" style="--c:${NOTES[n][0]}"><span style="color:${inkOn(NOTES[n][0])}">${n}</span></div>`+(sharp?`<div class="bk" data-m="${midi+1}" style="--i:${i+1}"><span>${n}♯</span></div>`:'')}).join('')+'</div>').join('');
+function wakeAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
 function openPiano(){
-  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}
+  wakeAudio();
   setLetters(store.get('letters',true));show('piano');
 }
 function setLetters(on){$('#piano').classList.toggle('letters',on);$('#abc').setAttribute('aria-checked',on);store.set('letters',on)}

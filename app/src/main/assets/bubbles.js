@@ -6,7 +6,7 @@ const GROW=2.4,FULL=.9,MOST=110;   // seconds to full size, seconds it wobbles t
 const TINTS=[['#ff5fa2','#ffd54a'],['#ff9a3d','#ff6fb5'],['#ffe04a','#5fe0a0'],['#58e08a','#4fc3ff'],['#4fd8ff','#b388ff'],['#a98bff','#ff7ac0']];
 const TOYS_IN=['🦆','⭐','🐠','🐸','🦋','🌸','🍓','🐞','🐢','🚗'];
 const TUNE=[0,2,4,7,9];   // the pentatonic scale: five notes that sound good in any order
-let art=null,w=0,h=0,m=0,bubbles=[],drops=[],toys=[],tint=0,idle=0,raf=0,last=0,out=null,loud=true;
+let art=null,w=0,h=0,m=0,bubbles=[],drops=[],toys=[],tint=0,idle=0,giant=0,raf=0,last=0,out=null,loud=true;
 const fingers=new Map();
 const small=()=>max(.06*m,28),biggest=()=>.27*m;
 
@@ -26,7 +26,7 @@ function toyArt(t){const c=sheet(192),g=c.getContext('2d');g.font='150px system-
 
 /* ---------- bubbles ---------- */
 function add(x,y,r,o={}){
-  const b={x,y,r,vx:0,vy:0,age:0,way:some(0,TAU),tint:tint++%TINTS.length,toy:null,held:false,full:0,...o};bubbles.push(b);
+  const b={x,y,r,vx:0,vy:0,age:0,way:some(0,TAU),tint:tint++%TINTS.length,toy:null,held:false,full:0,go:null,...o};bubbles.push(b);
   if(bubbles.length>MOST){const old=bubbles.find(q=>!q.held);if(old)pop(old,true)}
   return b;
 }
@@ -35,11 +35,16 @@ function pop(b,quiet){
   const i=bubbles.indexOf(b);if(i<0)return;bubbles.splice(i,1);
   const n=round(min(14,7+b.r/12));drops.push({x:b.x,y:b.y,r:b.r,age:0,tint:b.tint,n,turn:some(0,TAU)});
   if(quiet)return;
-  plop(b.r);
-  if(b.toy!=null){toys.push({i:b.toy,x:b.x,y:b.y,s:max(b.r*1.15,small()*1.3),vx:some(-.12,.12)*m,vy:-.45*m,rot:0,vr:some(-3,3),rest:0});chime()}
+  sing(b.r,b.toy!=null);
+  if(b.toy!=null){toys.push({i:b.toy,x:b.x,y:b.y,s:max(b.r*1.15,small()*1.3),vx:some(-.12,.12)*m,vy:-.45*m,rot:0,vr:some(-3,3),rest:0})}
   if(b.r>=biggest())for(let k=0;k<14;k++){const a=k/14*TAU+some(-.2,.2),v=some(.35,.8)*m;add(b.x+cos(a)*b.r*.5,b.y+sin(a)*b.r*.5,some(.028,.055)*m,{vx:cos(a)*v,vy:sin(a)*v})}
 }
 const near=(x,y)=>{let hit=null,best=1;for(const b of bubbles){if(b.held)continue;const d=hypot(b.x-x,b.y-y)/(b.r+max(12,.02*m));if(d<best){best=d;hit=b}}return hit};
+
+function drift(r,toy){   // floats in from any side and on to the other one; go: which way
+  const side=floor(random()*4),slant=some(-.35,.35),v=(.085-.1*r/m)*(m+max(w,h))/2,go=[[slant,-1],[1,slant],[slant,1],[-1,slant]][side].map(q=>q*v),out_=r*1.05;
+  add(side===1?-out_:side===3?w+out_:some(r,w-r),side===0?h+out_:side===2?-out_:some(min(r,h/2),max(h-r,h/2)),r,{toy,go,vx:go[0],vy:go[1],age:1});
+}
 
 /* ---------- fingers ---------- */
 const where=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -62,19 +67,38 @@ cv.addEventListener('pointermove',e=>{
 });
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{const f=fingers.get(e.pointerId);if(f){release(f);fingers.delete(e.pointerId)}}));
 
-/* ---------- sound: small bubbles sing high, big ones low ---------- */
-function tone(freq,from,at,long,vol){
-  if(!ac||!loud)return;if(!out||out.context!==ac){out=ac.createDynamicsCompressor();out.connect(ac.destination)}   // many pops at once stay soft
-  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(freq*from,t);o.frequency.exponentialRampToValueAtTime(freq,t+.05);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+long);
-  o.connect(g);g.connect(out);o.onended=()=>g.disconnect();o.start(t);o.stop(t+long+.02);
-}
-const hz=k=>440*2**((48+12*floor(k/5)+TUNE[k%5]-69)/12);
+/* ---------- sound: every bubble strikes a wind chime, short pipes for small ones and long pipes for big ones ---------- */
+const RATE=44100,RING=5.5,VOICES=16;
+let chimes=null,voices=[],nextAt=0,sung=[];
+const hz=k=>440*2**((60+12*floor(k/5)+TUNE[k%5]-69)/12);
 const note=r=>round(14*(1-min(1,max(0,Math.log(r/(.028*m))/Math.log(.27/.028)))));   // 14 for the smallest bubble, 0 for the biggest
-function plop(r){const k=note(r);tone(hz(k),.5,0,.22+.03*(14-k),.28)}
-function setSound(on){loud=on;$('#bubSound').textContent=on?'🔊':'🔇';$('#bubSound').setAttribute('aria-checked',on)}
-$('#bubSound').onclick=()=>{setSound(!loud);store.set('bubSound',loud);if(loud)chime()};
-function chime(){[10,12,14].forEach((k,i)=>tone(hz(k),1,.09+i*.08,.35,.1))}
+async function makeChimes(){   // recorded once, echo included, so that a tablet can ring many at a time
+  chimes=[];const echo=new Float32Array(RATE*2);let soft=0;for(let i=0;i<echo.length;i++){soft+=(some(-1,1)-soft)*.4;echo[i]=soft*(1-i/echo.length)**3}
+  for(let i=0;i<15;i++){
+    const k=i*4%15,f=hz(k),o=new OfflineAudioContext(1,RATE*RING,RATE),mix=o.createGain(),room=o.createConvolver(),wet=o.createGain(),b=o.createBuffer(1,echo.length,RATE);
+    b.getChannelData(0).set(echo);room.buffer=b;wet.gain.value=.4;mix.gain.value=1-.045*k;mix.connect(o.destination);mix.connect(room);room.connect(wet);wet.connect(o.destination);
+    // [pitch, loudness, seconds it lasts]: the overtones of a hanging metal pipe, and a second pipe a hair off, for the shimmer
+    for(const[p,v,long]of[[f,.42,4.7],[f+.8,.14,4.2],[f*2.756,.1,2],[f*5.404,.045,.8],[f*8.933,.02,.25]].filter(q=>q[0]<RATE/2)){
+      const s=o.createOscillator(),g=o.createGain();s.frequency.value=p;g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(v,.004);g.gain.exponentialRampToValueAtTime(v*.03,long);g.gain.linearRampToValueAtTime(0,long+.7);
+      s.connect(g);g.connect(mix);s.start();s.stop(long+.7)}
+    chimes[k]=await o.startRendering();
+  }
+}
+function fade(v,s){v.gain.gain.setTargetAtTime(0,ac.currentTime,s/4);v.src.stop(ac.currentTime+s)}
+function hush(){voices.forEach(v=>fade(v,.6));voices=[];nextAt=0}
+function ring(k,vol,wait=0){
+  if(!ac||!loud||!chimes?.[k])return;if(!out||out.context!==ac){out=ac.createDynamicsCompressor();out.connect(ac.destination)}   // many chimes at once stay soft
+  const src=ac.createBufferSource(),gain=ac.createGain(),v={src,gain};src.buffer=chimes[k];gain.gain.value=vol;src.connect(gain);gain.connect(out);src.start(ac.currentTime+wait);
+  src.onended=()=>{gain.disconnect();voices=voices.filter(q=>q!==v)};voices.push(v);if(voices.length>VOICES)fade(voices.shift(),.5);
+}
+const other=k=>{k=[0,-2,2,-1,1,-3,3,4,-4].map(d=>k+d).find(n=>n>=0&&n<15&&!sung.includes(n));sung=[k,...sung].slice(0,3);return k};   // no note comes back right away: that turns any order into a tune
+function sing(r,toy){
+  if(!ac)return;const t=max(ac.currentTime,nextAt),wait=t-ac.currentTime;if(wait>.7)return;   // a swipe through many bubbles becomes a run of notes, not a crash
+  nextAt=t+.13;const k=other(note(r));ring(k,.5,wait);
+  for(let i=0,at=wait;i<(toy?3:wait?0:1);i++)ring(other(k+round(some(-3,3))),some(.12,.22),at+=some(.16,.38));   // the pipes beside it swing along softly
+}
+function setSound(on){loud=on;if(!on)hush();$('#bubSound').textContent=on?'🔊':'🔇';$('#bubSound').setAttribute('aria-checked',on)}
+$('#bubSound').onclick=()=>{setSound(!loud);store.set('bubSound',loud);if(loud)ring(5,.5)};
 
 /* ---------- time ---------- */
 function step(dt){
@@ -84,10 +108,12 @@ function step(dt){
       if(b.r<biggest())b.r=min(biggest(),b.r+(biggest()-small())*dt/GROW);
       else if((b.full+=dt)>FULL){for(const f of fingers.values())if(f.b===b)f.b=null;pop(b)}
       continue}
-    const k=1-Math.exp(-2.2*dt);b.vy+=(-(.075-.1*b.r/m)*h-b.vy)*k;b.vx+=(sin(b.age*1.1+b.way)*.03*m-b.vx)*k;b.x+=b.vx*dt;b.y+=b.vy*dt;
+    const k=1-Math.exp(-2.2*dt),sway=sin(b.age*1.1+b.way)*.03*m;b.vy+=((b.go?b.go[1]+sway*.5:-(.075-.1*b.r/m)*h)-b.vy)*k;b.vx+=((b.go?b.go[0]:0)+sway-b.vx)*k;b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(b.go)continue;
     if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}if(b.x>w-b.r){b.x=w-b.r;b.vx=-Math.abs(b.vx)}
   }
-  bubbles=bubbles.filter(b=>b.held||b.y>-b.r*1.2);
+  const gone=b=>b.y<-b.r*1.2&&b.vy<0||b.go&&(b.y>h+b.r*1.2&&b.go[1]>0||b.x<-b.r*1.2&&b.go[0]<0||b.x>w+b.r*1.2&&b.go[0]>0);
+  bubbles=bubbles.filter(b=>b.held||!gone(b));
   for(const d of drops)d.age+=dt;drops=drops.filter(d=>d.age<.45);
   for(const t of toys){
     t.vy+=1.5*m*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;t.rot+=t.vr*dt;const floor_=h-t.s*.55;
@@ -95,7 +121,8 @@ function step(dt){
     if(t.y>=floor_-1)t.rest+=dt;t.x=min(w-t.s/2,max(t.s/2,t.x));
   }
   toys=toys.filter(t=>t.rest<2.2);
-  idle-=dt;if(!fingers.size&&idle<0&&bubbles.length<5){idle=some(.7,1.5);const r=some(.055,.11)*m;add(some(r,w-r),h+r,r,{toy:surprise(.5),age:1,vy:-.05*h})}
+  idle-=dt;if(!fingers.size&&idle<0&&bubbles.length<5){idle=some(.7,1.5);drift(some(.055,.11)*m,surprise(.5))}
+  giant-=dt;if(giant<0){giant=some(9,18);if(!bubbles.some(b=>b.go&&b.r>=biggest()))drift(biggest(),surprise(.5))}   // giants come by themselves too, also during play
 }
 function paint(){
   const s=min(2,devicePixelRatio||1);if(cv.width!==round(w*s)||cv.height!==round(h*s)){cv.width=round(w*s);cv.height=round(h*s)}
@@ -114,14 +141,14 @@ function paint(){
 }
 function fit(){w=cv.clientWidth;h=cv.clientHeight;m=min(w,h)}
 function frame(t){
-  raf=0;if(cur!=='bubbles'){fingers.clear();return}
+  raf=0;if(cur!=='bubbles'){fingers.clear();hush();return}
   const dt=min(.05,(t-last)/1000);last=t;fit();step(dt);paint();raf=requestAnimationFrame(frame);
 }
 function open(){
-  show('bubbles');wakeAudio();setSound(store.get('bubSound',true));art=art||{bubbles:TINTS.map(bubbleArt),toys:TOYS_IN.map(toyArt)};fit();
-  fingers.clear();bubbles=[];drops=[];toys=[];idle=1;
+  show('bubbles');wakeAudio();setSound(store.get('bubSound',true));art=art||{bubbles:TINTS.map(bubbleArt),toys:TOYS_IN.map(toyArt)};fit();if(!chimes)makeChimes().catch(()=>{});   // without sound the game goes on
+  fingers.clear();bubbles=[];drops=[];toys=[];idle=1;giant=3;
   [[.22,.62],[.5,.38],[.76,.68]].forEach(([x,y],i)=>add(w*x,h*y,(.1-.015*i)*m,{toy:i*3}));   // something to pop right away
   last=performance.now();if(!raf)raf=requestAnimationFrame(frame);
 }
-return{open,step,paint,note,pop,biggest,small,get bubbles(){return bubbles},set bubbles(v){bubbles=v},get toys(){return toys},fingers};
+return{set giant(v){giant=v},open,step,paint,note,hz,pop,biggest,small,drift,get chimes(){return chimes},get voices(){return voices},get bubbles(){return bubbles},set bubbles(v){bubbles=v},get toys(){return toys},fingers};
 })();

@@ -1,6 +1,13 @@
 # PlayPen
 
-Offline drawing and coloring app for kids. No ads, no accounts, no internet permission.
+Offline drawing and coloring app for kids. No ads, no accounts. Nothing is ever sent anywhere: players, progress and drawings stay on the device.
+
+## Play in a browser
+Open https://flasp.github.io/PlayPen/ on any phone, tablet or computer. It also works offline after the first visit.
+- iPhone and iPad: open it in Safari, tap Share, then **Add to Home Screen**, and play from that icon. Without it, Safari can erase the drawings after a week without a visit.
+- Android: in Chrome's menu, tap **Add to Home screen**.
+- Each browser has its own players and drawings, and so does the Android app below.
+- Every merge to main publishes the site (`.github/workflows/website.yml`). `tools/website.py` builds it from the app's files plus `web/`, and picks up new files by itself. `python3 tests/website.py` checks offline play and updates.
 
 ## Get the APK (free, about 5 minutes)
 1. Create a free GitHub account and a new **private** repository.
@@ -18,10 +25,12 @@ Offline drawing and coloring app for kids. No ads, no accounts, no internet perm
 - Players: each child picks their picture at the start and has their own My Art and puzzle progress. Grown-ups press and hold ⚙️ to add or change a player. Player 1 has everything saved before there were players.
 - In My Art, ✏️ opens a drawing again to go on with it. Finished puzzles open as a copy.
 - Clear-all and delete need a 1.5 second press and hold.
-- Modes: Draw, Color, Numbers (color by number, some with little sums in place of the numbers), Blocks (3D, layer by layer), Puzzles (shaped jigsaws), Wash (hose, soap, rinse and polish muddy 3D toys with a finger; a player can have a short, water-only game), Rescue (drive a firetruck through a toy city with a finger and put out fires, for as long as they like), Space (fly a paper rocket from planet to planet by dragging a finger), Bubbles (for the youngest: press to blow a bubble, drag for a stream, touch to pop; 🔊 turns the sound off), Piano. Puzzle progress is kept on the tablet.
+- Modes: Draw, Color, Numbers (color by number, some with little sums in place of the numbers), Blocks (3D, layer by layer), Puzzles (shaped jigsaws), Bakery (draw belts from the farm through the machines to a hungry animal), Wash (hose, soap, rinse and polish muddy 3D toys with a finger; a player can have a short, water-only game), Rescue (drive a firetruck through a toy city with a finger and put out fires, for as long as they like), Space (fly a paper rocket from planet to planet by dragging a finger), Bubbles (for the youngest: press to blow a bubble, drag for a stream, touch to pop; 🔊 turns the sound off), Piano. Puzzle progress is kept on the tablet.
 - The app is `app/src/main/assets/index.html`. The detailed pictures, block scenes and jigsaws are in `pictures.js`, `scenes.js` and `jigsaws.js` beside it, made by `tools/pics.py`, `tools/scenes.mjs` and `tools/jigsaws.py`.
 - The washing game is `wash.js` and its toys are in `toys.js`. `three.js` is the 3D library (MIT license); `tools/three.mjs` says how to rebuild it.
 - The space trip is `space.js`; all its paper cutouts are drawn in code. `python3 tests/space.py` plays only this game.
 - The firetruck game is `rescue.js`, with the shapes of `toys.js`. Nothing is timed and nothing can be lost.
 - The bubble game is `bubbles.js`. `python3 tests/bubbles.py` plays only this game.
+- The bakery game is `bakery.js`; its pictures, machines and levels are lists at the top.
+- Draw and Color share their tools: 12 big colors and 12 more behind 🎨, with white or black paper; glitter works with every brush and the bucket; watercolor mixes where strokes cross; stamps go one per tap. The paint is saved apart from the paper, so the paper can be changed later. `python3 tests/draw.py` checks only this.
 - `python3 tests/check.py` plays every puzzle to the end.

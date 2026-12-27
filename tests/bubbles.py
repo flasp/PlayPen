@@ -1,4 +1,5 @@
 """Plays the bubble game with real touches; the clock is moved by the test. Used by check.py, or alone: python3 tests/bubbles.py [folder for screenshots] [screen sizes]"""
+import math
 
 def play_bubbles(pg, shot=lambda n: None):
     js = pg.evaluate; cdp = pg.context.new_cdp_session(pg)
@@ -8,7 +9,8 @@ def play_bubbles(pg, shot=lambda n: None):
     run = lambda s: js("s=>{for(let i=0;i<s*60;i++)Bubbles.step(1/60);Bubbles.paint()}", s)
     clear = lambda: js("Bubbles.bubbles=[]"); count = lambda: js("Bubbles.bubbles.length"); held = lambda: js("Bubbles.bubbles.filter(b=>b.held).map(b=>b.r)")
     def touch(kind, *pts): cdp.send('Input.dispatchTouchEvent', {'type': 'touch' + kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
-    assert count() == 3; run(.5); shot('bubbles-start')
+    js('Bubbles.giant=1e9'); assert count() == 3; run(.5)   # no giants of its own until their turn
+    shot("bubbles-start")
     # a press makes a bubble, a longer press a bigger one, and a trembling finger keeps it
     clear(); touch('Start', (w * .3, h * .5)); touch('End'); short = js("Bubbles.bubbles[0].r"); assert count() == 1 and not held()
     clear(); touch('Start', (w * .5, h * .5)); run(1); touch('Move', (w * .5 + 8, h * .5 + 6)); run(.4); long = held(); assert len(long) == 1 and long[0] > short * 2, (short, long); shot('bubbles-grow'); touch('End'); assert not held()
@@ -22,15 +24,26 @@ def play_bubbles(pg, shot=lambda n: None):
     # ten fingers at once; a bubble that is held too long bursts into little ones, and the finger can go on
     clear(); hand = [(w * (.14 + .18 * (i % 5)), h * (.4 + .4 * (i // 5))) for i in range(10)]; touch('Start', *hand); assert len(held()) == 10; run(.6); shot('bubbles-hands'); touch('End'); assert not held() and js("Bubbles.fingers.size") == 0
     clear(); touch('Start', (w / 2, h / 2)); run(3); shot('bubbles-giant'); assert held()[0] == js("Bubbles.biggest()"); run(.5); assert not held() and count() == 14, count(); shot('bubbles-burst'); touch('Move', (w * .8, h / 2)); assert count() > 14; touch('End')
-    # the sound button silences the pops, stays off for next time, and every note is on the pentatonic scale
-    js("()=>{window.__notes=[];const f=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const o=f.call(this),g=o.frequency.exponentialRampToValueAtTime;o.frequency.exponentialRampToValueAtTime=function(v,t){__notes.push(v);return g.call(this,v,t)};return o}}")
-    blow = "()=>{Bubbles.bubbles=[.03,.04,.05,.07,.1,.14,.2,.26].map(k=>({x:200,y:200,r:k*Math.min($('#bubCv').clientWidth,$('#bubCv').clientHeight),tint:0,toy:k===.1?1:null}));[...Bubbles.bubbles].forEach(b=>Bubbles.pop(b));return __notes.map(f=>Math.round(69+12*Math.log2(f/440)))}"
-    notes = js(blow); assert len(notes) == 11 and all(k % 12 in (0, 2, 4, 7, 9) for k in notes), notes
-    pg.click('#bubSound'); assert pg.locator('#bubSound').get_attribute('aria-checked') == 'false' and len(js(blow)) == 11, 'pops with the sound off'; shot('bubbles-quiet')
+    # bubbles come in from all four sides and cross the screen; giants come by themselves and split when touched
+    sides = js("()=>{const w=$('#bubCv').clientWidth,h=$('#bubCv').clientHeight,n=[0,0,0,0,0];for(let i=0;i<200;i++){Bubbles.bubbles=[];Bubbles.drift(i%4?50:Bubbles.biggest(),null);const b=Bubbles.bubbles[0];n[b.y>h?0:b.x<0?1:b.y<0?2:3]++;let seen=false;for(let t=0;t<1800&&Bubbles.bubbles.includes(b);t++){Bubbles.bubbles=[b];Bubbles.step(1/30);seen||=b.x>0&&b.x<w&&b.y>0&&b.y<h}if(!seen||Bubbles.bubbles.includes(b))n[4]++}return n}")
+    assert min(sides[:4]) > 20 and sides[4] == 0, sides
+    clear(); giants = js("()=>{Bubbles.giant=3;let n=0,had=null;for(let t=0;t<30*120;t++){Bubbles.step(1/30);const g=Bubbles.bubbles.find(b=>b.r>=Bubbles.biggest());if(g&&g!==had)n++;had=g||had}Bubbles.giant=1e9;return n}"); assert 3 <= giants <= 14, giants
+    clear(); js("()=>{Bubbles.drift(Bubbles.biggest(),1);const b=Bubbles.bubbles[0];b.x=$('#bubCv').clientWidth/2;b.y=$('#bubCv').clientHeight/2}"); run(0); shot('bubbles-drift'); touch('Start', (w / 2 + .15 * m, h / 2)); assert count() == 14, count(); touch('End')
+    # fifteen chimes that ring for seconds, each on the pentatonic scale; a melody never repeats a note at once; the sound button silences all and stays off for next time
+    pg.wait_for_function("Bubbles.chimes?.filter(Boolean).length===15", polling=100)
+    for k, hz, peak, late in js("""()=>Bubbles.chimes.map((b,k)=>{const d=b.getChannelData(0),f=Bubbles.hz(k),R=b.sampleRate,at=q=>{let c=0,s=0;for(let i=R;i<R*2;i++){c+=d[i]*Math.cos(6.283185*q*i/R);s+=d[i]*Math.sin(6.283185*q*i/R)}return Math.hypot(c,s)},rms=(a,z)=>Math.sqrt(d.slice(a*R,z*R).reduce((n,v)=>n+v*v,0)/(z-a)/R);
+      return[k,at(f)>5*Math.max(at(f*1.06),at(f/1.06))?f:0,d.reduce((n,v)=>Math.max(n,Math.abs(v)),0),rms(2.5,3.5)/rms(.1,1)]})"""):
+        assert hz and round(12 * math.log2(hz / 440) + 69) % 12 in (0, 2, 4, 7, 9) and .2 < peak < 1.6 and late > .05, (k, hz, peak, late)
+    js("()=>{window.__rung=[];const f=AudioContext.prototype.createBufferSource;AudioContext.prototype.createBufferSource=function(){const s=f.call(this);setTimeout(()=>__rung.push(Bubbles.chimes.indexOf(s.buffer)));return s}}")
+    def blow(n=8, wait=200):
+        js("window.__rung=[]"); js("async([n,wait])=>{for(let i=0;i<n;i++){const b={x:200,y:200,r:.04*Math.min($('#bubCv').clientWidth,$('#bubCv').clientHeight),tint:0,toy:null};Bubbles.bubbles=[b];Bubbles.pop(b);await new Promise(r=>setTimeout(r,wait))}}", [n, wait]); return js("__rung")
+    tune = blow(); assert 8 <= len(tune) <= 16 and all(a != b for a, b in zip(tune, tune[1:])) and len(set(tune)) >= 3, tune
+    assert 1 < len(blow(60, 0)) < 20 and js("Bubbles.voices.length") <= 16, 'too many chimes at once'
+    pg.click('#bubSound'); assert pg.locator('#bubSound').get_attribute('aria-checked') == 'false' and not blow() and js("Bubbles.voices.length") == 0, 'rings with the sound off'; run(0); shot('bubbles-quiet')
     # small sounds high and big low; scribbling cannot fill the screen; left alone it empties, but never quite
     assert js("[.028,.06,.27].map(k=>Bubbles.note(k*Math.min($('#bubCv').clientWidth,$('#bubCv').clientHeight)))") == [14, 9, 0]
     touch('Start', (5, h * .9)); [touch('Move', ((w - 5) if i % 2 else 5, h * (.9 - .02 * i))) for i in range(40)]; touch('End'); assert count() <= 110; shot('bubbles-full')
-    run(60); assert 2 <= count() <= 5, count()
+    run(60); assert 2 <= count() <= 6, count()
     assert js("(()=>{const b=$('#bubbles .btn').getBoundingClientRect();return b.left>=0&&b.width>=44})()")
     js("()=>{window.requestAnimationFrame=__raf;__raf(__next)}"); pg.wait_for_timeout(200); pg.click('#bubbles [data-go=home]'); pg.locator('#home').wait_for()
     pg.click('#home [data-go=bubbles]'); assert pg.locator('#bubSound').inner_text() == '🔇', 'the sound choice is lost'; pg.click('#bubSound'); assert pg.locator('#bubSound').inner_text() == '🔊'; pg.evaluate('goBack()'); pg.locator('#home').wait_for()

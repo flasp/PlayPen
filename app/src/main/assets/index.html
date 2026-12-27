@@ -17,6 +17,8 @@ button{font:inherit;cursor:pointer}
 .row{--s:min(30vmin,260px,21vw);display:flex;flex-wrap:wrap;justify-content:center;gap:4vmin;width:calc(4*var(--s) + 13vmin)}
 @media (orientation:portrait){.row{--s:min(30vmin,17.5vh);width:calc(2*var(--s) + 5vmin)}}
 #home .row{--s:min(30vmin,260px,16vw);width:calc(5*var(--s) + 17vmin)}
+#home .big{font-size:calc(var(--s)*.18)}
+#home .big :is(span,svg){width:auto;height:calc(var(--s)*.52);font-size:calc(var(--s)*.52)}
 @media (orientation:portrait){#home .row{--s:min(28vmin,17.5vh);width:calc(3*var(--s) + 9vmin)}}
 .big{width:var(--s);aspect-ratio:1;border:0;border-radius:6vmin;background:var(--c);color:#fff;font-size:min(5vmin,40px);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;box-shadow:0 1.2vmin 0 rgba(0,0,0,.2)}
 .big:active{transform:translateY(.8vmin);box-shadow:0 .4vmin 0 rgba(0,0,0,.2)}
@@ -177,6 +179,26 @@ header h2{margin:0;font-size:28px;flex:1}
 .turn{position:absolute;width:clamp(58px,14vmin,104px);height:clamp(58px,14vmin,104px);border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 0 rgba(0,0,0,.15)}
 .turn svg{width:60%;fill:none;stroke:#0277bd;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .turn:active{background:#fdd835}
+.rescueStage{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden;background:#8ed36b}
+.rescueStage>:is(canvas,svg){position:absolute;inset:0;width:100%;height:100%}
+.rescueStage canvas{touch-action:none}
+#rescue{flex-direction:row;background:#fff}
+#rescue .jbar .btn{background:#eee}
+.rescueStage>:not(canvas,.btn){pointer-events:none}
+#rescueAim :is(line,circle){stroke:#fff;stroke-width:9;stroke-linecap:round;fill:#fdd835}
+#rescueAim line{stroke-dasharray:1 20;stroke-width:12}
+#rescueFires{display:flex;flex-direction:column;align-items:center;gap:min(8px,1vmin);font-size:clamp(20px,6vmin,48px);line-height:1}
+#rescueFires i{font-style:normal;padding:min(4px,.6vmin);border-radius:14px}
+#rescueFires b{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:14px;background:#ffe3e8}
+#rescueFires span{font-size:.7em}
+#rescueWay,#rescueHand,.saved{position:absolute;left:0;top:0;line-height:1}
+#rescueWay{width:clamp(56px,12vmin,92px);height:clamp(56px,12vmin,92px);margin:calc(clamp(56px,12vmin,92px)/-2);border-radius:50% 0 50% 50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,7vmin,54px);box-shadow:0 4px 8px rgba(0,0,0,.25)}
+#rescueHand{font-size:clamp(48px,11vmin,84px);animation:drag 1.8s infinite}
+@keyframes drag{0%{translate:0 0;opacity:0}15%{opacity:1}75%{translate:var(--x) var(--y);opacity:1}100%{translate:var(--x) var(--y);opacity:0}}
+:is(#rescueWay,#rescueHand)[hidden]{display:none}
+.saved{font-size:clamp(38px,8vmin,64px);white-space:nowrap}
+.saved b{display:block;translate:-50% -100%;animation:saved 3s forwards}
+@keyframes saved{0%{transform:scale(0)}12%{transform:scale(1.25)}20%,85%{transform:scale(1)}30%,50%{transform:translateY(-14%)}40%,60%{transform:none}100%{transform:scale(0)}}
 .l,.r{top:50%;translate:0 -50%}.l{left:2%}.r{right:2%}
 .u,.d{left:50%;translate:-50%}.u{top:2%}.d{bottom:2%}
 #space{background:#1b2050}
@@ -206,7 +228,8 @@ header h2{margin:0;font-size:28px;flex:1}
   .two .btn{height:var(--b)}
   #blks .zoom{bottom:50px}
   .prog{order:3;width:100%}
-  #jigs,#wash,#bakery{flex-direction:column}
+  #jigs,#wash,#bakery,#rescue{flex-direction:column}
+  #rescueFires{flex-direction:row}
   #washSteps{flex-direction:row}
   #washProg{flex-direction:row-reverse}
   #washProg div{width:auto;height:clamp(22px,4vmin,34px);flex-direction:row}
@@ -247,6 +270,7 @@ header h2{margin:0;font-size:28px;flex:1}
     <button class="big" data-go="puzzles" style="--c:#c2410c"><span>🧩</span>Puzzles</button>
     <button class="big" data-go="toys" style="--c:#0277bd"><span>🧼</span>Wash</button>
     <button class="big" data-go="bakes" style="--c:#b45309"><span>🧁</span>Bakery</button>
+    <button class="big" data-go="rescue" style="--c:#e53935"><span>🚒</span>Rescue</button>
     <button class="big" data-go="space" style="--c:#283593"><span>🚀</span>Space</button>
     <button class="big" data-go="piano" style="--c:#d81b60"><span>🎹</span>Piano</button>
     <button class="big" data-go="art" style="--c:#66bb6a"><span>🖼️</span>My Art</button>
@@ -321,6 +345,12 @@ header h2{margin:0;font-size:28px;flex:1}
     <div id="bakeEnd" hidden><button class="btn" id="bakeAgain" aria-label="Play again">🔁</button><button class="btn" id="bakeNext" aria-label="Next one">➡️</button></div></div>
 </section>
 
+<section id="rescue" class="screen" hidden>
+  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><div id="rescueFires" role="img"></div></div>
+  <div class="rescueStage" id="rescueStage"><canvas id="rescueCv"></canvas><svg id="rescueAim" aria-hidden="true"><line/><circle r="20"/></svg>
+    <div id="rescueWay" aria-hidden="true" hidden><span>🔥</span></div><div id="rescueHand" aria-hidden="true" hidden>👆</div></div>
+</section>
+
 <section id="space" class="screen" hidden>
   <canvas id="spaceCv" aria-label="Drag to fly the rocket"></canvas>
   <div id="spaceName" aria-live="polite"></div>
@@ -341,6 +371,7 @@ header h2{margin:0;font-size:28px;flex:1}
 <script src="toys.js" defer></script>
 <script src="wash.js" defer></script>
 <script src="bakery.js" defer></script>
+<script src="rescue.js" defer></script>
 <script src="space.js" defer></script>
 <script>
 const W=1600,H=1000,$=s=>document.querySelector(s);
@@ -433,6 +464,7 @@ async function go(w){
   else if(PICK[w]){buildPicker(w);show('picker')}
   else if(w==='space')Space.open();
   else if(w==='piano')openPiano();
+  else if(w==='rescue')Rescue.open();
   else if(w==='art'){await buildGallery();show('gallery')}
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});

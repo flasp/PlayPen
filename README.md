@@ -18,6 +18,7 @@ Offline drawing and coloring app for kids. No ads, no accounts, no internet perm
 - Players: each child picks their picture at the start and has their own My Art and puzzle progress. Grown-ups press and hold ⚙️ to add or change a player. Player 1 has everything saved before there were players.
 - In My Art, ✏️ opens a drawing again to go on with it. Finished puzzles open as a copy.
 - Clear-all and delete need a 1.5 second press and hold.
-- Modes: Draw, Color, Numbers (color by number, some with little sums in place of the numbers), Blocks (3D, layer by layer), Puzzles (shaped jigsaws), Piano. Puzzle progress is kept on the tablet.
+- Modes: Draw, Color, Numbers (color by number, some with little sums in place of the numbers), Blocks (3D, layer by layer), Puzzles (shaped jigsaws), Wash (clean muddy 3D toys with a finger), Piano. Puzzle progress is kept on the tablet.
 - The app is `app/src/main/assets/index.html`. The detailed pictures, block scenes and jigsaws are in `pictures.js`, `scenes.js` and `jigsaws.js` beside it, made by `tools/pics.py`, `tools/scenes.mjs` and `tools/jigsaws.py`.
+- The washing game is `wash.js` and its toys are in `toys.js`. `three.js` is the 3D library (MIT license); `tools/three.mjs` says how to rebuild it.
 - `python3 tests/check.py` plays every puzzle to the end.

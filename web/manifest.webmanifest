@@ -1,0 +1,14 @@
+{
+  "name": "PlayPen",
+  "short_name": "PlayPen",
+  "description": "Games and drawing for kids. No ads, no accounts.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#fff7e6",
+  "theme_color": "#fff7e6",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

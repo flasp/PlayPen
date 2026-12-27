@@ -1,6 +1,7 @@
 /* The rescue game. A firetruck drives through a toy city, seen from above, and puts out the fires.
    One finger: the truck drives toward it for as long as it is held. Near a fire the truck sprays by itself, and a finger on the flames aims the water.
    Every mission has its own city, always the same for the same number. It is built with the shapes of toys.js; north is -z, the camera looks from the south. */
+const Rescue=(()=>{   // closed off, so that its names can't clash with those of the other games
 const LOT=[11,9],ROAD=6,       // a block between the roads: x, z
   BODY=1.35,                   // the truck keeps this far from a block
   REACH=5.6,SPEED=8.5,         // how far the water goes, how fast the truck drives
@@ -180,3 +181,5 @@ cityCv.addEventListener('pointermove',e=>{if(steer?.id!==e.pointerId)return;[ste
 ['pointerup','pointercancel'].forEach(n=>cityCv.addEventListener(n,e=>{if(steer?.id!==e.pointerId)return;if(n==='pointerup'&&steer.truck&&!steer.moved)siren();steer=null}));
 $('#rescueNext').onclick=openRescue;
 addEventListener('resize',()=>{if(cur==='rescue')sizeCity()});
+return{open:openRescue,get state(){return{city,town}},stepCity,nearest,gap,onScreen,touching,TILT,REACH,BODY};   // all but open are for tests/check.py
+})();

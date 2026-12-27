@@ -1,0 +1,25 @@
+name: Website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages }
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/website.py site
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      # Needs Settings > Pages > Source set to "GitHub Actions" once.
+      - uses: actions/deploy-pages@v5
+        id: pages

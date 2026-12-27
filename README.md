@@ -1,6 +1,13 @@
 # PlayPen
 
-Offline drawing and coloring app for kids. No ads, no accounts, no internet permission.
+Offline drawing and coloring app for kids. No ads, no accounts. Nothing is ever sent anywhere: players, progress and drawings stay on the device.
+
+## Play in a browser
+Open https://flasp.github.io/PlayPen/ on any phone, tablet or computer. It also works offline after the first visit.
+- iPhone and iPad: open it in Safari, tap Share, then **Add to Home Screen**, and play from that icon. Without it, Safari can erase the drawings after a week without a visit.
+- Android: in Chrome's menu, tap **Add to Home screen**.
+- Each browser has its own players and drawings, and so does the Android app below.
+- Every merge to main publishes the site (`.github/workflows/website.yml`). `tools/website.py` builds it from the app's files plus `web/`, and picks up new files by itself. `python3 tests/website.py` checks offline play and updates.
 
 ## Get the APK (free, about 5 minutes)
 1. Create a free GitHub account and a new **private** repository.

@@ -43,7 +43,7 @@ function setup3d(){
   const N=260,g=new THREE.BufferGeometry(),at=(k,n)=>{const x=new THREE.BufferAttribute(new Float32Array(N*n),n);g.setAttribute(k,x);return x.array};
   const bits={N,next:0,pos:at('position',3),col:at('tint',3),size:at('size',1),vel:new Float32Array(N*3),life:new Float32Array(N),full:new Float32Array(N),fall:new Float32Array(N),px:{value:1}};
   bits.pts=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{px:bits.px},
-    vertexShader:'attribute vec3 tint;attribute float size;uniform float px;varying vec3 c;void main(){c=tint;vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=size*px/-q.z;}',
+    vertexShader:'attribute vec3 tint;attribute float size;uniform float px;varying vec3 c;void main(){c=tint;vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=size*px/-q.z;if(size<=0.)gl_Position=vec4(2.,2.,2.,1.);}',
     fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.28,.05,length(gl_PointCoord-vec2(.38,.34)))*.8),.9);}'}));
   bits.pts.frustumCulled=false;bits.pts.renderOrder=3;scene.add(bits.pts);
   gl={r,scene,cam,group,table,gun,jet,bits,mat};
@@ -108,7 +108,7 @@ function toyThumb(d,w,h){const c=document.createElement('canvas'),i=TOYS.indexOf
 const washWon=d=>!!store.get('wash:'+d.n,{}).won;
 function sizeWash(){const s=$('#washStage');gl.r.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.r.setSize(s.clientWidth,s.clientHeight,false);gl.bits.px.value=s.clientHeight*gl.r.getPixelRatio()*2;paintWash()}
 function paintWash(){const w=wash,s=$('#washStage'),a=w.won?Math.min(1,(performance.now()-w.end)/1500):1;
-  place(w.t,w.yaw,w.tilt,s.clientWidth,s.clientHeight,w.won?Math.abs(Math.sin(a*Math.PI*3))*(1-a)*.6:0,$('.turn.u').offsetHeight+8||0);aim();gl.gun.visible=!w.won;gl.r.render(gl.scene,gl.cam)}
+  place(w.t,w.yaw,w.tilt,s.clientWidth,s.clientHeight,w.won?Math.abs(Math.sin(a*Math.PI*3))*(1-a)*.6:0,w.won?s.clientHeight*.08:$('.turn.u').offsetHeight+8);aim();gl.gun.visible=!w.won;gl.r.render(gl.scene,gl.cam)}
 function aim(){   // points the gun, and its water, at the last finger that hit the toy
   const{gun,jet,group,scene}=gl,p=[...washPtrs.values()].findLast(p=>p.hit),to=p?group.localToWorld(new THREE.Vector3(...p.hit)):new THREE.Vector3(0,wash.t.tall/2,0);
   gun.lookAt(to);jet.visible=!!p;if(p){gun.getWorldPosition(jet.position);const d=jet.position.distanceTo(to);jet.lookAt(to);jet.scale.set(REACH*.42,REACH*.42,d);jet.material.uniforms.len.value=d;jet.updateMatrixWorld()}

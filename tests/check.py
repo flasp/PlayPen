@@ -45,7 +45,7 @@ with sync_playwright() as p:
         pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); pg.evaluate(f'void eval({DRIVER!r})')
         shot = lambda n: OUT and pg.screenshot(path=str(OUT / f'{size}-{n}.png'))
         fits = lambda sel: pg.evaluate("s=>[...document.querySelectorAll(s)].every(e=>{const r=e.getBoundingClientRect();return r.width>=43&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})", sel)
-        assert fits('.big'), size; shot('home')
+        assert fits('#who .big'), size; shot('who'); pg.locator('#kids .big').nth(0).click(); assert fits('#home .big, #me'), size; shot('home')
         for mode, run in (('numbers', 'num'), ('blocks', 'blk')):
             pg.click(f'[data-go={mode}]'); pg.wait_for_timeout(700); shot(mode + '-pick')
             counts = pg.evaluate('NUMS.map(p=>p.r.length)' if run == 'num' else 'MODELS.map(m=>m.v.length)'); assert counts == sorted(counts), 'not in order of difficulty'
@@ -83,5 +83,24 @@ with sync_playwright() as p:
         pg.mouse.move(r['x'] + 5, y); pg.mouse.down(); assert pg.locator('.down').count() == 1
         pg.mouse.move(r['x'] + r['width'] * 1.5, y); assert pg.locator('.down').get_attribute('data-m') == '62'; pg.mouse.up(); assert pg.locator('.down').count() == 0
         pg.click('#piano [data-go=home]'); pg.click('[data-go=art]'); pg.wait_for_timeout(600); assert pg.locator('#galGrid .card').count() == 49, 'finished puzzles missing from My Art'; shot('gallery')
+        # drawings: undo after a save is kept, saves at the same time make one picture, a colored page opens again with its lines apart
+        art = lambda: pg.evaluate('dbAll().then(a=>a.length)'); home = '#panel [data-go=home]'; pg.click('#gallery [data-go=home]')
+        def stroke(y): r = pg.locator('#wrap').bounding_box(); pg.mouse.move(r['x'] + r['width'] * .3, r['y'] + r['height'] * y); pg.mouse.down(); pg.mouse.move(r['x'] + r['width'] * .6, r['y'] + r['height'] * y, steps=4); pg.mouse.up()
+        look = "[...pc.getImageData(0,0,W,H).data].reduce((n,v,i)=>n+(i%4===1&&v<200),0)"
+        pg.click('[data-go=color]'); pg.locator('#pickGrid .card').nth(5).click(); pg.locator('#editor').wait_for(); stroke(.3); one = pg.evaluate(look); stroke(.6)
+        pg.evaluate('Promise.all([saveNow(),saveNow()]).then(()=>0)'); assert art() == 50, 'saved twice'
+        pg.click('#undo'); pg.click(home); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).click(); assert fits('#viewer header .btn'); shot('viewer'); pg.click('#editArt'); pg.locator('#editor').wait_for()
+        assert pg.evaluate(look) == one and pg.evaluate("artPage==='Cat'&&!!lineAlpha"), 'undo or page lost'
+        stroke(.8); pg.click(home); pg.locator('#home').wait_for(); assert art() == 50, 'reopened picture was stored as a new one'
+        # drawing on a finished puzzle leaves the puzzle's picture alone
+        pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(1).click(); pg.click('#editArt'); pg.locator('#editor').wait_for(); stroke(.5); pg.click(home); pg.locator('#home').wait_for(); assert art() == 51
+        # a second player starts with nothing, and the first one keeps everything, also after a restart
+        pg.click('#me'); pg.click('#grown'); assert pg.locator('#kids .big').count() == 1, 'a short tap opened the grown-up part'
+        r = pg.locator('#grown').bounding_box(); pg.mouse.move(r['x'] + 20, r['y'] + 20); pg.mouse.down(); pg.wait_for_timeout(1700); pg.mouse.up()
+        pg.locator('#kids .big').nth(1).click(); pg.fill('#kidName', '<b>Zoé'); pg.locator('#faces .btn').nth(3).click(); assert fits('#kid header > *'); shot('kid'); pg.click('#kidOk'); assert fits('#who .big'); shot('who-two')
+        pg.reload(); assert pg.locator('#kids b').all_inner_texts() == ['Player 1', '<b>Zoé']; pg.locator('#kids .big').nth(1).click(); pg.click('[data-go=art]'); pg.locator('#empty').wait_for(); pg.click('#gallery [data-go=home]')
+        pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 0; pg.click('#picker [data-go=home]'); pg.click('[data-go=draw]'); stroke(.5); pg.click(home); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 1; pg.click('#gallery [data-go=home]')
+        pg.click('#me'); pg.locator('#kids .big').nth(0).click(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 51; pg.click('#gallery [data-go=home]'); pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 10
+        pg.evaluate("store.set('kids',Array.from({length:8},(_,i)=>({id:i+1,face:FACES[i],name:'Player number'})));openWho()"); assert fits('#who .big, #grown') and pg.locator('#kids .big').count() == 8; shot('who-eight')
         pg.close(); print(size, 'ok', flush=True)
     assert not errs, errs[:3]

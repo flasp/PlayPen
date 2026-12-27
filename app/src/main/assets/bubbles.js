@@ -78,8 +78,8 @@ async function makeChimes(){   // recorded once, echo included, so that a tablet
     const k=i*4%15,f=hz(k),o=new OfflineAudioContext(1,RATE*RING,RATE),mix=o.createGain(),room=o.createConvolver(),wet=o.createGain(),b=o.createBuffer(1,echo.length,RATE);
     b.getChannelData(0).set(echo);room.buffer=b;wet.gain.value=.4;mix.gain.value=1-.045*k;mix.connect(o.destination);mix.connect(room);room.connect(wet);wet.connect(o.destination);
     // [pitch, loudness, seconds it lasts]: the overtones of a hanging metal pipe, and a second pipe a hair off, for the shimmer
-    for(const[p,v,long]of[[f,.42,4.7],[f+.8,.14,4.2],[f*2.756,.1,2],[f*5.404,.045,.8],[f*8.933,.02,.25]].filter(q=>q[0]<RATE/2)){
-      const s=o.createOscillator(),g=o.createGain();s.frequency.value=p;g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(v,.004);g.gain.exponentialRampToValueAtTime(v*.03,long);g.gain.linearRampToValueAtTime(0,long+.7);
+    for(const[p,v,long]of[[f,.42,4.7],[f+.8,.14,4.2],[f*2.756,.045,1.6],[f*5.404,.012,.6]].filter(q=>q[0]<RATE/2)){
+      const s=o.createOscillator(),g=o.createGain();s.frequency.value=p;g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(v,.014);g.gain.exponentialRampToValueAtTime(v*.03,long);g.gain.linearRampToValueAtTime(0,long+.7);
       s.connect(g);g.connect(mix);s.start();s.stop(long+.7)}
     chimes[k]=await o.startRendering();
   }
@@ -94,11 +94,11 @@ function ring(k,vol,wait=0){
 const other=k=>{k=[0,-2,2,-1,1,-3,3,4,-4].map(d=>k+d).find(n=>n>=0&&n<15&&!sung.includes(n));sung=[k,...sung].slice(0,3);return k};   // no note comes back right away: that turns any order into a tune
 function sing(r,toy){
   if(!ac)return;const t=max(ac.currentTime,nextAt),wait=t-ac.currentTime;if(wait>.7)return;   // a swipe through many bubbles becomes a run of notes, not a crash
-  nextAt=t+.13;const k=other(note(r));ring(k,.5,wait);
-  for(let i=0,at=wait;i<(toy?3:wait?0:1);i++)ring(other(k+round(some(-3,3))),some(.12,.22),at+=some(.16,.38));   // the pipes beside it swing along softly
+  nextAt=t+.13;const k=other(note(r));ring(k,.28,wait);
+  for(let i=0,at=wait;i<(toy?3:wait?0:1);i++)ring(other(k+round(some(-3,3))),some(.06,.12),at+=some(.16,.38));   // the pipes beside it swing along softly
 }
 function setSound(on){loud=on;if(!on)hush();$('#bubSound').textContent=on?'🔊':'🔇';$('#bubSound').setAttribute('aria-checked',on)}
-$('#bubSound').onclick=()=>{setSound(!loud);store.set('bubSound',loud);if(loud)ring(5,.5)};
+$('#bubSound').onclick=()=>{setSound(!loud);store.set('bubSound',loud);if(loud)ring(5,.28)};
 
 /* ---------- time ---------- */
 function step(dt){

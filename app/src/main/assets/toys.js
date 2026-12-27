@@ -1,8 +1,7 @@
 /* The toys to wash, built from soft rounded shapes. A toy faces +x, y is up and it stands on y = 0.
-   Dirt is kept per point of the surface, so every shape is cut into points about H apart. */
-const TOY_H=.06;
+   Dirt is kept per point of the surface, so every shape is cut into points about h apart. */
 class Toy{
-  constructor(){this.parts=[]}
+  constructor(h){this.parts=[];this.h=h}
   // shape: geometry with even points. bend(v) reshapes it before it is turned and moved into place
   add(g,color,at=[0,0,0],turn=[0,0,0],bend){
     g.deleteAttribute('uv');g.deleteAttribute('normal');
@@ -14,24 +13,24 @@ class Toy{
     g.setAttribute('color',new THREE.BufferAttribute(a,3));this.parts.push(g);return this;
   }
   box(color,[w,h,d],r,at,turn,bend){
-    r=Math.min(r,w/2,h/2,d/2);const n=s=>Math.max(4,Math.ceil(s/TOY_H)),c=(x,s)=>Math.max(r-s/2,Math.min(s/2-r,x)),q=new THREE.Vector3();
+    r=Math.min(r,w/2,h/2,d/2);const n=s=>Math.max(4,Math.ceil(s/this.h)),c=(x,s)=>Math.max(r-s/2,Math.min(s/2-r,x)),q=new THREE.Vector3();
     return this.add(new THREE.BoxGeometry(w,h,d,n(w),n(h),n(d)),color,at,turn,v=>{q.set(c(v.x,w),c(v.y,h),c(v.z,d));v.sub(q).setLength(r).add(q);bend?.(v)});
   }
   ball(color,[x,y,z],at,turn,bend){
-    const n=s=>Math.max(4,Math.ceil(1.6*s/TOY_H));
+    const n=s=>Math.max(4,Math.ceil(1.6*s/this.h));
     return this.add(new THREE.BoxGeometry(2,2,2,n(x),n(y),n(z)),color,at,turn,v=>{for(const k of'xyz')v[k]=Math.tan(v[k]*Math.PI/4);v.normalize();v.set(v.x*x,v.y*y,v.z*z);bend?.(v)});
   }
   // a rounded disc or rod standing along y; r2 is its radius at the top
   rod(color,r,len,edge,at,turn=[0,0,0],r2=r){
-    const out=[],e=Math.min(edge,r,r2,len/2),line=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/TOY_H));for(let i=0;i<n;i++)out.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n])},
+    const out=[],e=Math.min(edge,r,r2,len/2),line=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/this.h));for(let i=0;i<n;i++)out.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n])},
       arc=(x,y,from)=>{for(let i=0;i<4;i++){const t=from+i*Math.PI/8;out.push([x+Math.cos(t)*e,y+Math.sin(t)*e])}};
     line([0,-len/2],[r-e,-len/2]);arc(r-e,e-len/2,-Math.PI/2);line([r,e-len/2],[r2,len/2-e]);arc(r2-e,len/2-e,0);line([r2-e,len/2],[0,len/2]);out.push([0,len/2]);
-    return this.add(new THREE.LatheGeometry(out.map(p=>new THREE.Vector2(Math.max(0,p[0]),p[1])),Math.max(12,Math.ceil(6.3*Math.max(r,r2)/TOY_H))),color,at,turn);
+    return this.add(new THREE.LatheGeometry(out.map(p=>new THREE.Vector2(Math.max(0,p[0]),p[1])),Math.max(12,Math.ceil(6.3*Math.max(r,r2)/this.h))),color,at,turn);
   }
-  ring(color,R,r,at,turn,arc=Math.PI*2){return this.add(new THREE.TorusGeometry(R,r,Math.max(8,Math.ceil(6.3*r/TOY_H)),Math.ceil(arc*R/TOY_H),arc),color,at,turn)}
+  ring(color,R,r,at,turn,arc=Math.PI*2){return this.add(new THREE.TorusGeometry(R,r,Math.max(8,Math.ceil(6.3*r/this.h)),Math.ceil(arc*R/this.h),arc),color,at,turn)}
   // a bent rod through points; size(t) is its radius along the way
   tube(color,pts,size){
-    const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),n=Math.ceil(curve.getLength()/TOY_H),m=Math.max(8,Math.ceil(6.3*Math.max(size(0),size(1))/TOY_H)),g=new THREE.TubeGeometry(curve,n,1,m),p=g.attributes.position,v=new THREE.Vector3();
+    const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),n=Math.ceil(curve.getLength()/this.h),m=Math.max(8,Math.ceil(6.3*Math.max(size(0),size(1))/this.h)),g=new THREE.TubeGeometry(curve,n,1,m),p=g.attributes.position,v=new THREE.Vector3();
     for(let i=0;i<=n;i++){const o=curve.getPointAt(i/n);for(let j=0;j<=m;j++){const k=i*(m+1)+j;v.fromBufferAttribute(p,k).sub(o).multiplyScalar(size(i/n)).add(o);p.setXYZ(k,v.x,v.y,v.z)}}
     for(const t of[0,1]){const s=size(t);this.ball(color,[s,s,s],curve.getPointAt(t).toArray())}
     return this.add(g,color);
@@ -118,5 +117,40 @@ const TOYS=[
    .box('#7a86f7',[.8,.62,1],.16,[1.85,.92,0],[0,0,.25],v=>{v.x*=1+v.y*.5});
   for(let i=-1;i<2;i++)t.rod('#ffffff',.1,.3,.04,[1.42,.62,i*.32],[0,0,.7],.05);
   t.both(s=>{t.box('#3d3a4d',[2.5,.78,.5],.38,[-.35,.42,s*.68]).box('#8fe0ff',[.6,.6,.12],.06,[-.15,2.22,s*.55]).eye(.44,1.42,s*.42,.19);
-    for(const x of[-1.15,-.35,.45])t.rod('#ffc22e',.23,.12,.05,[x,.42,s*.93],[Math.PI/2,0,0])})}}
+    for(const x of[-1.15,-.35,.45])t.rod('#ffc22e',.23,.12,.05,[x,.42,s*.93],[Math.PI/2,0,0])})}},
+/* big ones: long levels, with coarser points (h) because there is much more to wash */
+{n:'Castle',big:true,h:.12,bg:['#ffe3f1','#f7a8cf'],make:t=>{const w='#fbe9cf',e='#e6c79c',cols=['#8e6cf0','#ff6fa3','#4ab5ff','#ffb42e'];
+  t.rod('#7ed067',3.2,.4,.18,[0,.2,0]).rod('#5cb8f0',2.95,.12,.05,[0,.42,0]).rod('#8fd977',2.6,.2,.09,[0,.46,0])
+   .box(w,[2.5,3.2,2.5],.2,[0,2.1,0]).rod('#ff6fa3',1.95,1.9,.14,[0,4.6,0],[0,Math.PI/4,0],.12).ball('#ffd23f',[.2,.2,.2],[0,5.68,0])
+   .box('#a8693a',[.3,1.25,1.05],.12,[1.75,1.1,0]).ball('#a8693a',[.15,.52,.52],[1.76,1.7,0]).box('#c98a52',[1.5,.12,1],.05,[2.45,.56,0]);
+  for(const x of[-.28,0,.28])t.rod('#6b4226',.04,1.5,.02,[1.94,1.3,x]);
+  for(let i=0;i<4;i++){const x=i%3?-1.7:1.7,z=i<2?1.7:-1.7;
+    t.rod(w,.62,3.2,.1,[x,2,z]).rod(e,.74,.32,.1,[x,3.6,z]).rod(cols[i],.86,1.5,.1,[x,4.5,z],[0,0,0],.07).rod('#8a4f2a',.045,.7,.02,[x,5.5,z]).box('#ffd23f',[.5,.3,.07],.03,[x-.24,5.68,z],[0,0,0],v=>{v.z+=.07*Math.sin(v.x*10)})
+     .ball('#6fd0ff',[.62,.3,.2],[x,2.75,z]).ball('#6fd0ff',[.2,.3,.62],[x,2.75,z])}
+  for(let i=0;i<4;i++){const a=i*Math.PI/2,c=Math.cos(a),s=Math.sin(a),at=(x,y,z)=>[x*c-z*s,y,x*s+z*c],turn=[0,-a,0];
+    t.box(e,[.36,1.6,2.5],.08,at(1.62,1.3,0),turn);for(const z of[-.8,-.27,.27,.8])t.box(w,[.4,.34,.3],.07,at(1.62,2.2,z),turn);
+    if(i)t.box('#6fd0ff',[.12,.75,.55],.06,at(1.25,2.95,0),turn).ball('#5fbf5a',[.42,.36,.42],at(2.28,.72,0)).ball('#ff6fa3',[.1,.1,.1],at(2.62,.85,.12)).ball('#ffd23f',[.1,.1,.1],at(2.5,1,-.2))}
+  t.both(s=>t.eye(1.3,3,s*.5,.32).ball('#ff9a8a',[.08,.13,.18],[1.27,2.6,s*.86]).ball('#5fbf5a',[.36,.42,.36],[2.35,.75,s*.95]))}},
+{n:'Rocket',big:true,h:.09,bg:['#cdd3ff','#8b94ee'],make:t=>{const r='#ff5a4f',y='#ffc93c';
+  t.rod('#8d8aa5',2.75,.3,.12,[0,.15,0]).ring(y,2.35,.09,[0,.3,0],[Math.PI/2,0,0])
+   .ball('#ffffff',[1.3,3,1.3],[0,4.1,0]).ball(r,[1.02,1.25,1.02],[0,6.05,0]).ball(y,[.2,.2,.2],[0,7.35,0]).ring('#4aa8ff',1.24,.1,[0,5.1,0],[Math.PI/2,0,0]).ring('#4aa8ff',1.26,.1,[0,3,0],[Math.PI/2,0,0])
+   .rod('#6d6880',.75,.7,.1,[0,1.1,0],[0,0,0],.5).rod(y,.5,.3,.1,[0,.65,0])
+   .ring(y,.62,.13,[1.22,4.3,0],[0,Math.PI/2,0]).ball('#8fe0ff',[.2,.6,.6],[1.18,4.3,0]).eye(1.36,4.36,.23,.2).eye(1.36,4.36,-.23,.2);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),s=Math.sin(a);
+    t.box(r,[1.25,1.7,.28],.13,[c*1.55,1.75,s*1.55],[0,-a,0],v=>{v.y-=v.x*.75}).ball(y,[.2,.2,.2],[c*2.15,.52,s*2.15]);
+    const b=i*Math.PI/2,x=Math.cos(b)*1.42,z=Math.sin(b)*1.42;
+    t.rod('#4aa8ff',.4,1.7,.1,[x,2.1,z]).ball(r,[.4,.55,.4],[x,2.95,z]).rod('#6d6880',.36,.4,.06,[x,1.15,z],[0,0,0],.24);
+    if(i)t.ball('#8fe0ff',[Math.abs(Math.cos(b))*-.18+.38,.38,Math.abs(Math.sin(b))*-.18+.38],[Math.cos(b)*1.15,4.4,Math.sin(b)*1.15])}
+  // a small visitor
+  t.ball('#7be06f',[.38,.46,.38],[2.05,.75,1]).ball('#7be06f',[.36,.34,.4],[2.05,1.35,1]).tube('#7be06f',[[2.05,1.6,1],[2.05,1.85,1.05],[2.1,2,1.1]],()=>.05).ball(y,[.11,.11,.11],[2.1,2.05,1.1]).eye(2.36,1.42,1.15,.13).eye(2.36,1.42,.85,.13)}},
+{n:'Robot',big:true,h:.09,bg:['#d2f7ec','#7fd9c0'],make:t=>{const b='#3f9df5',y='#ffc93c',r='#ff5a4f',g='#6d6880';
+  t.box(g,[1.5,.6,1.5],.2,[0,1.1,0]).box(b,[2.1,2.3,2.7],.42,[0,2.5,0]).box('#eef6ff',[.24,1.4,1.8],.1,[1.02,2.6,0]).rod(g,.45,.6,.08,[0,3.8,0]).ring(g,.5,.09,[0,3.72,0],[Math.PI/2,0,0])
+   .box(y,[1.8,1.55,2.3],.4,[0,4.75,0]).box('#eef6ff',[.2,.42,1.2],.1,[.9,4.3,0]).rod(r,.24,.14,.05,[1.18,2.95,-.45],[0,0,Math.PI/2]).ball('#ff6fa3',[.12,.2,.2],[1.16,2.98,.35]).ball('#ff6fa3',[.12,.2,.2],[1.16,2.98,.6]).ball('#ff6fa3',[.12,.22,.22],[1.16,2.83,.475])
+   .box('#4aa8ff',[.12,.2,1.3],.06,[1.15,2.2,0]).box(r,[.7,1.5,1.5],.25,[-1.2,2.7,0]).rod(y,.28,.5,.08,[-1.25,3.6,.4]).rod(y,.28,.5,.08,[-1.25,3.6,-.4]).rod(g,.06,.7,.03,[0,5.8,0]).ball(r,[.24,.24,.24],[0,6.2,0]);
+  for(const z of[-.4,-.13,.13,.4])t.box(g,[.1,.42,.07],.03,[1.02,4.3,z]);
+  for(let i=0;i<3;i++)t.ball([r,y,'#5fcf6b'][i],[.1,.12,.12],[1.24,2.2,i*.4-.4]);
+  t.both(s=>{t.eye(.92,4.98,s*.52,.36).box('#33304a',[2.7,1,.95],.48,[0,.5,s*1.05]).rod(r,.4,.3,.1,[0,4.8,s*1.25],[Math.PI/2,0,0]).rod(y,.24,.24,.08,[0,4.8,s*1.45],[Math.PI/2,0,0])
+     .ball(r,[.48,.48,.42],[0,3.2,s*1.45]).tube('#9fb2c8',[[0,3.2,s*1.6],[.2,2.5,s*2.05],[.9,2.1,s*2.05],[1.45,2.4,s*1.95]],()=>.2).ball(r,[.34,.34,.34],[1.5,2.42,s*1.95])
+     .tube(y,[[1.6,2.6,s*1.95],[1.85,2.95,s*1.95],[2.25,2.85,s*1.95]],()=>.13).tube(y,[[1.65,2.25,s*1.95],[2,2,s*1.95],[2.35,2.2,s*1.95]],()=>.13);
+    for(const x of[-.85,0,.85])t.rod(y,.33,.16,.06,[x,.5,s*1.54],[Math.PI/2,0,0]).ball('#ffffff',[.12,.12,.07],[x,.5,s*1.63])})}}
 ];

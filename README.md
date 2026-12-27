@@ -23,4 +23,5 @@ Offline drawing and coloring app for kids. No ads, no accounts, no internet perm
 - The washing game is `wash.js` and its toys are in `toys.js`. `three.js` is the 3D library (MIT license); `tools/three.mjs` says how to rebuild it.
 - The space trip is `space.js`; all its paper cutouts are drawn in code. `python3 tests/space.py` plays only this game.
 - The firetruck game is `rescue.js`, with the shapes of `toys.js`. Nothing is timed and nothing can be lost.
+- Draw and Color share their tools: 12 big colors and 12 more behind 🎨, with white or black paper; glitter works with every brush and the bucket; watercolor mixes where strokes cross; stamps go one per tap. The paint is saved apart from the paper, so the paper can be changed later. `python3 tests/draw.py` checks only this.
 - `python3 tests/check.py` plays every puzzle to the end.

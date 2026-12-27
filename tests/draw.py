@@ -1,0 +1,82 @@
+"""Draws with every brush, color type and paper. Used by check.py, or alone: python3 tests/draw.py [folder for screenshots] [screen sizes]"""
+SEE = """(x,y)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle=paper;g.fillRect(0,0,W,H);g.drawImage(paint,0,0);return[...g.getImageData(x,y,1,1).data].slice(0,3)}"""
+COUNT = "pc.getImageData(0,0,W,H).data.reduce((n,v,i)=>n+(i%4===3&&v>0),0)"
+
+def play_draw(pg, shot=lambda n: None):
+    """Starts and ends on the home screen."""
+    def at(x, y): r = pg.locator('#wrap').bounding_box(); return r['x'] + r['width'] * x / 1600, r['y'] + r['height'] * y / 1000
+    def line(x, y, u, v): pg.mouse.move(*at(x, y)); pg.mouse.down(); pg.mouse.move(*at(u, v), steps=8); pg.mouse.up()
+    def tap(x, y): pg.mouse.click(*at(x, y))
+    def tool(n): pg.locator('#tools .btn').nth(pg.evaluate('n=>TOOLS.findIndex(t=>t[0]===n)', n)).click(); assert pg.evaluate('tool') == n
+    def color(c):
+        pg.click('#boxBtn'); pg.locator('#colorBox .sw').nth(pg.evaluate('c=>COLORS.indexOf(c)', c)).click(); assert pg.evaluate('color') == c and pg.locator('#colorBox').is_hidden()
+    def paper(i): pg.click('#boxBtn'); pg.locator('#colorBox .page').nth(i).click()
+    see = lambda x, y: pg.evaluate(f'([x,y])=>({SEE})(x,y)', [x, y]); count = lambda: pg.evaluate(COUNT)
+    def glitter(on):
+        if pg.evaluate('glitter') != on: pg.click('#glit')
+    def reopen(): pg.click('#panel [data-go=home]'); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).click(); pg.click('#editArt'); pg.locator('#editor').wait_for()
+    saved = lambda: pg.evaluate('dbAll().then(a=>a.length)')
+    first = saved()
+
+    pg.click('[data-go=draw]'); pg.locator('#editor').wait_for(); assert pg.locator('#colors .sw').count() == 12
+    pg.click('#boxBtn'); assert pg.locator('#colorBox .sw').count() == 24; shot('draw-colors')
+    s = pg.viewport_size
+    for sel in ('#colorBox .btn', '#stampBox .btn', '#panel .btn'):
+        if sel == '#stampBox .btn': tool('stamp'); shot('draw-stamps')
+        for b in pg.locator(sel).all():
+            b.scroll_into_view_if_needed(); r = b.bounding_box(); assert r['width'] >= 34 and r['height'] >= 34 and r['x'] >= 0 and r['y'] >= 0 and r['x'] + r['width'] <= s['width'] + 1 and r['y'] + r['height'] <= s['height'] + 1, (sel, r)
+
+    # a stamp per tap, none while dragging, and the open box does not swallow the tap
+    pg.locator('#sizes .btn').nth(3).click(); pg.locator('#stampBox .btn').nth(1).click(); pg.locator('#colors .sw').nth(0).click()
+    tap(200, 200); one = count(); assert one > 5000; line(1400, 850, 1000, 850); assert count() < one * 2.2
+    pg.click('#undo'); assert count() == one; tool('stamp'); assert pg.locator('#stampBox').is_visible(); pg.evaluate("paint.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:paint.getBoundingClientRect().left+paint.clientWidth*.8,clientY:paint.getBoundingClientRect().top+paint.clientHeight*.8}))"); assert count() > one and pg.locator('#stampBox').is_hidden()
+
+    # watercolor: even along one stroke, mixed where two cross
+    pg.click('#undo'); pg.click('#undo'); assert count() == 0
+    tool('water'); color('#fdd835'); line(400, 500, 1200, 500); a = see(500, 500); assert a == see(805, 500) and a != [255, 255, 255], (a, see(805, 500))
+    color('#1e88e5'); line(800, 200, 800, 800); mix = see(800, 500); assert mix[1] > mix[0] and mix[1] > mix[2], ('yellow and blue should make green', mix); assert see(800, 300) != mix; shot('draw-water')
+    color('#ffffff'); line(400, 500, 700, 500); assert see(500, 500) != a, 'white watercolor does nothing'
+
+    # glitter with every brush; a glitter area is filled again in one tap, and a thin line still holds the bucket
+    pg.evaluate('pc.clearRect(0,0,W,H)'); glitter(True); pg.locator('#colors .sw').nth(7).click()
+    for i, n in enumerate(['crayon', 'marker', 'water', 'rainbow', 'sparkle']): tool(n); line(150, 120 + i * 130, 700, 120 + i * 130)
+    tool('stamp'); tap(1200, 250); tool('marker'); shot('draw-glitter'); assert len({tuple(see(x, 250)) for x in range(200, 600, 9)}) > 6, 'no glitter'
+    pg.evaluate('pc.clearRect(0,0,W,H)'); glitter(False); pg.locator('#sizes .btn').nth(0).click(); pg.locator('#colors .sw').nth(11).click(); line(800, 0, 800, 999)
+    for c in ('#e53935', '#ffffff', '#212121', '#fdd835'):
+        glitter(True); tool('fill'); color(c); tap(300, 500); assert pg.evaluate("new Set(new Uint32Array(pc.getImageData(0,0,780,H).data.buffer)).size") > 50, c
+        assert see(1200, 500) == [255, 255, 255], 'leaked through the line'
+        glitter(False); color('#26c6da'); tap(303, 507); left = pg.evaluate("(()=>{const d=pc.getImageData(0,0,780,H).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]!==38||d[i+1]!==198)n++;return n})()"); assert left < 780, ('glitter not filled again', c, left)
+
+    # black paper: the picture stays, the eraser shows the paper, everything comes back from My Art
+    paper(1); assert see(1200, 500) == [33, 33, 33] and see(300, 500) == [38, 198, 218]
+    pg.locator('#sizes .btn').nth(3).click(); tool('eraser'); line(100, 200, 600, 200); assert see(300, 200) == [33, 33, 33]
+    tool('water'); pg.locator('#colors .sw').nth(1).click(); line(1000, 300, 1500, 300); assert max(see(1200, 300)) > 120, 'watercolor does not show on black'
+    tool('marker'); color('#ffffff'); line(1000, 700, 1500, 700); assert see(1200, 700) == [255, 255, 255]; shot('draw-black')
+    look = [see(x, y) for x in (300, 1200) for y in (200, 300, 500, 700)]; n = count()
+    reopen(); assert pg.evaluate('paper') == '#212121' and [see(x, y) for x in (300, 1200) for y in (200, 300, 500, 700)] == look and count() == n, 'changed by saving'
+    paper(0); assert see(1200, 850) == [255, 255, 255]; reopen(); assert pg.evaluate('paper') == '#ffffff' and saved() == first + 1, 'a change of paper is not saved'
+
+    # a picture from before there was paper: its white is paper, the rest stays
+    pg.evaluate("""(async()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#e53935';g.fillRect(100,100,300,300);
+      await dbPut({blob:await new Promise(r=>c.toBlob(r)),t:Date.now()+1e6,kid,page:''})})()"""); reopen(); assert see(200, 200) == [229, 57, 53] and see(900, 500) == [255, 255, 255]; paper(1); assert see(900, 500) == [33, 33, 33] and see(200, 200) == [229, 57, 53]
+    pg.click('#panel [data-go=home]'); pg.locator('#home').wait_for()
+
+    # coloring page on black paper: the lines turn white, and back
+    pg.click('[data-go=color]'); pg.locator('#pickGrid .card').nth(5).click(); pg.locator('#editor').wait_for(); ink = "lc.getImageData(0,0,W,H).data.reduce((n,v,i)=>n+(i%4===0&&v>200),0)"
+    assert pg.evaluate(ink) == 0; paper(1); assert pg.evaluate(ink) > 5000; glitter(True); tool('fill'); pg.locator('#colors .sw').nth(8).click(); tap(800, 700); shot('draw-page'); paper(0); assert pg.evaluate(ink) == 0; glitter(False)
+    pg.click('#panel [data-go=home]'); pg.locator('#home').wait_for(); pg.evaluate(f'dbAll().then(a=>Promise.all(a.slice({first}).map(r=>dbDel(r.id))))')
+
+if __name__ == '__main__':
+    import sys, pathlib, functools, http.server, threading, os
+    from playwright.sync_api import sync_playwright
+    root = pathlib.Path(__file__).parent.parent / 'app/src/main/assets'; out = sys.argv[1] if sys.argv[1:] else None
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=root)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
+        for name, (w, h) in {'tablet': (1280, 800), 'phone': (850, 390), 'tablet-up': (800, 1280), 'phone-up': (390, 844)}.items():
+            if sys.argv[2:] and name not in sys.argv[2:]: continue
+            pg = b.new_page(viewport={'width': w, 'height': h}); errors = []; pg.on('pageerror', lambda e: errors.append(str(e))); pg.goto(f'http://127.0.0.1:{srv.server_port}/')
+            pg.locator('#kids .big').first.click(); play_draw(pg, lambda n: out and pg.screenshot(path=f'{out}/{name}-{n}.png')); assert not errors, errors
+            print(name, 'ok'); pg.close()

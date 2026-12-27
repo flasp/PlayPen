@@ -16,7 +16,9 @@ jobs:
       - run: gradle assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk PlayPen.apk
       # Publishes a download link you can open straight on the tablet.
-      - uses: softprops/action-gh-release@v2
+      # Only from main, so that unfinished work on a branch is never the newest download.
+      - if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: PlayPen build ${{ github.run_number }}

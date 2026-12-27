@@ -21,6 +21,8 @@ const THINGS={
   apple:apple(50,52,1.2),
   strawberry:berry(50,50,1.3),
   egg:pa('M50 10C72 10 84 42 82 60C80 80 66 90 50 90C34 90 20 80 18 60C16 42 28 10 50 10Z','#ffe9d0')+shine(36,38,7,13,20),
+  water:pa('M20 30H80L73 86Q72 92 64 92H36Q28 92 27 86Z','#dfe7f0')+ov(50,30,30,10,'#5bb8f5')+pa('M20 30Q20 2 50 2Q80 2 80 30')+pa('M50 42Q66 60 50 72Q34 60 50 42Z','#5bb8f5')+shine(34,60,3,10,-6),
+  hay:pa('M12 40H88V82Q88 88 82 88H18Q12 88 12 82Z','#f2c84b')+pa('M24 50H40M50 48H70M20 62H34M46 64H58M68 60H80M28 76H44M56 78H74','none','stroke="#c8922a"')+pa('M30 40V88M70 40V88','none','stroke="#e8413c" stroke-width="6"')+pa('M20 40L28 24M40 40L42 20M56 40L62 22M74 40L84 28','none','stroke="#c8922a"'),
   flour:pa('M26 26Q18 60 20 84Q22 92 50 92Q78 92 80 84Q82 60 74 26Z','#fffaf0')+pa('M24 12Q50 20 76 12L72 28Q50 34 28 28Z','#f3e3c3')+ear(50,64,0,.62),
   bread:pa('M14 50Q14 24 50 24Q86 24 86 50Q86 58 80 60V80Q80 86 74 86H26Q20 86 20 80V60Q14 58 14 50Z','#e39a45')+pa('M34 38L42 52M50 34L58 50M66 36L72 48','none','stroke="#fbe0b0" stroke-width="6"'),
   butter:pa('M10 72H90L82 86H18Z','#cfe8fb')+pa('M20 46L34 32H84L78 46V72H20Z','#ffe169')+pa('M20 46H78L84 32M78 46V72')+shine(34,56,8,4,0),
@@ -30,28 +32,32 @@ const THINGS={
   pie:pa('M12 56H88L78 84Q76 88 70 88H30Q24 88 22 84Z','#b9d3e6')+pa('M8 56Q10 26 50 26Q90 26 92 56Q86 64 78 58Q70 66 62 58Q56 66 50 58Q42 66 36 58Q30 66 22 58Q14 64 8 56Z','#eda84f')+pa('M34 40Q38 46 34 52M50 36Q54 43 50 50M66 40Q70 46 66 52','none','stroke="#a85f1f"')+apple(50,16,.3),
   toast:pa('M16 36Q10 14 34 14H66Q90 14 84 36Q80 42 80 48V80Q80 88 72 88H28Q20 88 20 80V48Q20 42 16 36Z','#d98f3f')+pa('M24 36Q20 22 36 22H64Q80 22 76 36Q72 42 72 50V74Q72 80 66 80H34Q28 80 28 74V50Q28 42 24 36Z','#ffe3ae',no)+pa('M32 40Q32 28 48 32Q66 26 68 40Q64 52 66 62Q62 74 52 68Q38 76 34 62Q38 50 32 40Z','#ef3b59',no)+shine(44,42,7,4),
   pancake:ov(50,82,42,9,'#d5e6f5')+[72,60,48].map(y=>pa(`M16 ${y}Q16 ${y+13} 50 ${y+13}Q84 ${y+13} 84 ${y}Z`,'#c97f35')+ov(50,y,34,11,'#f5bd6b')).join('')+pa('M30 44Q50 34 70 44Q74 56 66 58Q62 48 56 52Q54 66 48 64Q46 50 36 54Q26 56 30 44Z','#a8561c',no)+re(42,30,18,13,3,'#ffe169'),
+  cookie:ov(50,52,39,37,'#e0a45c')+[[34,38],[60,34],[72,54],[48,56],[30,64],[58,74]].map(([x,y])=>ov(x,y,6,5.5,'#6d3f22',no)).join('')+shine(28,34,8,4,-40),
   shake:pa('M58 26L66 4H78','none','stroke="#42a5f5" stroke-width="6"')+pa('M24 34H76L68 86Q67 92 60 92H40Q33 92 32 86Z','#ff9db8')+pa('M18 36Q14 22 30 24Q34 10 50 14Q66 10 70 24Q86 22 82 36Q66 44 50 38Q34 44 18 36Z','#fff')+berry(42,14,.45)+shine(38,60,4,13,6)
 };
 const box=(c,d,hat)=>hat+re(22,86,14,10,4,'#6b7a90')+re(64,86,14,10,4,'#6b7a90')+re(12,40,76,50,15,c)+pa('M14 76H86Q86 88 74 88H26Q14 88 14 76Z',d,no)+re(12,40,76,50,15,'none')+shine(27,49,8,3.5,0);
 const FARM={
   wheat:ov(50,84,44,12,'#b9824a')+[[18,64,-10],[82,64,10],[34,56,-5],[66,56,5],[50,50,0]].map(([x,y,a])=>ear(x,y,a,1)).join(''),
   milk:pa('M20 30Q4 26 6 40Q14 50 26 42M80 30Q96 26 94 40Q86 50 74 42','#f7b6c2')+pa('M32 22Q22 16 26 6Q38 8 40 20M68 22Q78 16 74 6Q62 8 60 20','#ffe9b8')+pa('M22 44Q22 16 50 16Q78 16 78 44L80 66Q80 94 50 94Q20 94 20 66Z','#fff')+pa('M24 38Q24 20 42 18Q48 34 38 46Q28 50 24 38Z','#5a5560',no)+pa('M22 44Q22 16 50 16Q78 16 78 44L80 66Q80 94 50 94Q20 94 20 66Z')+ov(50,74,28,18,'#ffc2cf')+ov(40,72,3,4.5,'#5b3a29',no)+ov(60,72,3,4.5,'#5b3a29',no)+pa('M42 82Q50 88 58 82')+ov(37,46,4.5,5.5,'#33231b',no)+ov(63,46,4.5,5.5,'#33231b',no)+ov(38.5,44,1.6,2,'#fff',no)+ov(64.5,44,1.6,2,'#fff',no),
+  water:pa('M22 48V14M78 48V14','none','stroke-width="9"')+pa('M22 48V14M78 48V14','none','stroke="#a8693a" stroke-width="4"')+pa('M8 22L50 0L92 22Z','#ef6a5a')+pa('M50 22V44')+re(39,40,22,18,4,'#dfe7f0')+pa('M14 56H86L80 88Q79 94 70 94H30Q21 94 20 88Z','#b9bfcc')+ov(50,57,36,9,'#5bb8f5')+pa('M18 74H82M36 66V74M62 66V74M50 74V84M30 76V86M70 76V86','none','stroke="#7d8598"')+shine(38,56,8,2,0),
   apple:pa('M42 60L38 94H62L58 60Z','#a8693a')+pa('M50 6Q70 2 76 18Q96 24 90 44Q92 66 68 64Q50 74 32 64Q8 66 10 44Q4 24 24 18Q30 2 50 6Z','#74c365')+shine(34,20,10,5)+apple(30,42,.36)+apple(68,36,.36)+apple(50,54,.36)+apple(50,24,.32),
   strawberry:ov(50,86,42,10,'#b9824a')+pa('M50 14Q66 6 74 22Q94 24 90 46Q98 66 78 74Q50 90 22 74Q2 66 10 46Q6 24 26 22Q34 6 50 14Z','#5fb45a')+berry(30,38,.46)+berry(66,34,.46)+berry(48,60,.5)+berry(76,60,.42)+berry(20,62,.4),
   egg:pa('M44 20Q40 8 48 8Q50 2 56 8Q64 6 62 20Z','#ef4b4b')+pa('M12 58Q6 40 18 36Q24 48 34 42Q36 16 54 16Q74 16 74 40Q92 48 86 68Q80 86 50 86Q18 86 12 58Z','#fff8ec')+pa('M30 58Q44 50 54 60Q52 74 38 74Q30 70 30 58Z','#ffe0b0')+pa('M74 34L90 40L74 46Z','#ffab2e')+ov(63,34,4.5,5.5,'#33231b',no)+ov(64.5,32,1.6,2,'#fff',no)+pa('M8 82H92L84 96H16Z','#e2b25c')+pa('M18 88H82','none','stroke-dasharray="6 6"')
 };
+const GIVES={milk:['milk','butter']};   // the cow gives two things; the others give what they are named after
 const SAILS=[0,90,180,270].map(a=>`<g transform="rotate(${a} 50 50)">${re(47,8,6,42,2,'#a8693a')}${re(53,10,14,28,3,'#fff')}</g>`).join('')+ov(50,50,6,6,'#ffc83d');
 const MACHINES={
-  mill:{in:['wheat'],out:'flour',pic:box('#fff3dc','#ecd3a4',pa('M24 42L30 24H70L76 42Z','#fff3dc')+pa('M22 26L50 2L78 26Z','#ef6a5a'))},
-  oven:{in:['flour'],out:'bread',pic:box('#f0805e','#d9603f',re(62,4,14,24,3,'#d9603f')+pa('M16 46Q16 16 50 16Q84 16 84 46Z','#f0805e')+pa('M36 40Q36 26 50 26Q64 26 64 40Z','#5b3a29')+pa('M42 40Q42 32 50 30Q58 34 58 40Z','#ffb938',no))},
-  churn:{in:['milk'],out:'butter',pic:box('#7fc4f2','#58a6dc',re(47,2,6,30,2,'#a8693a')+re(36,2,28,7,3,'#c98a4f')+pa('M28 42L34 20H66L72 42Z','#c98a4f')+pa('M32 30H68','none','stroke="#8d8d9b" stroke-width="5"'))},
-  press:{in:['apple'],out:'juice',pic:box('#8fd16f','#6bb34c',pa('M24 14H76L66 42H34Z','#eaf6ff')+apple(41,20,.3)+apple(58,21,.3)+pa('M50 30V4M34 5H66','none','stroke-width="6"'))},
-  pot:{in:['strawberry'],out:'jam',pic:box('#ff7f98','#e85a78',pa('M20 42Q20 20 50 20Q80 20 80 42Z','#ffd1da')+ov(50,16,7,6,'#ffc83d'))},
-  mixer:{in:['flour','milk'],out:'cake',pic:box('#c39bec','#a377d6',pa('M18 24H82Q80 42 66 42H34Q20 42 18 24Z','#eef3fa')+pa('M22 24Q34 12 46 20Q60 8 78 24Z','#fff')+pa('M62 20L74 2','none','stroke="#6b7a90" stroke-width="6"'))},
-  piemaker:{in:['flour','apple'],out:'pie',pic:box('#ffb74d','#ef9a2a',re(20,18,60,18,9,'#e0a262')+re(6,23,15,8,4,'#c98a4f')+re(79,23,15,8,4,'#c98a4f')+shine(38,23,10,2.5,0))},
-  toaster:{in:['bread','jam'],out:'toast',pic:box('#5fd0c5','#3cb0a5',pa('M26 42V20Q22 8 34 8H42Q54 8 48 20V42ZM54 42V24Q50 12 62 12H70Q82 12 76 24V42Z','#e8b066'))},
-  pan:{in:['egg','milk'],out:'pancake',pic:box('#8ea2c9','#6c82ad',re(72,24,26,7,3,'#5b4a45')+pa('M14 24H78Q76 42 62 42H30Q16 42 14 24Z','#6f6a75')+ov(46,24,32,8,'#f5bd6b'))},
-  blender:{in:['strawberry','milk'],out:'shake',pic:box('#ff9ecb','#ec74ad',pa('M28 10H72L68 42H32Z','#eaf6ff')+pa('M30 22H70L68 42H32Z','#ff9db8',no)+pa('M28 10H72L68 42H32Z')+re(24,3,52,9,4,'#6b7a90'))}
+  mill:{in:['wheat'],out:['flour'],pic:box('#fff3dc','#ecd3a4',pa('M24 42L30 24H70L76 42Z','#fff3dc')+pa('M22 26L50 2L78 26Z','#ef6a5a'))},
+  oven:{in:['wheat','water'],out:['bread'],pic:box('#f0805e','#d9603f',re(62,4,14,24,3,'#d9603f')+pa('M16 46Q16 16 50 16Q84 16 84 46Z','#f0805e')+pa('M36 40Q36 26 50 26Q64 26 64 40Z','#5b3a29')+pa('M42 40Q42 32 50 30Q58 34 58 40Z','#ffb938',no))},
+  press:{in:['apple'],out:['juice'],pic:box('#8fd16f','#6bb34c',pa('M24 14H76L66 42H34Z','#eaf6ff')+apple(41,20,.3)+apple(58,21,.3)+pa('M50 30V4M34 5H66','none','stroke-width="6"'))},
+  pot:{in:['strawberry'],out:['jam'],pic:box('#ff7f98','#e85a78',pa('M20 42Q20 20 50 20Q80 20 80 42Z','#ffd1da')+ov(50,16,7,6,'#ffc83d'))},
+  mixer:{in:['egg','milk'],out:['cake'],pic:box('#c39bec','#a377d6',pa('M18 24H82Q80 42 66 42H34Q20 42 18 24Z','#eef3fa')+pa('M22 24Q34 12 46 20Q60 8 78 24Z','#fff')+pa('M62 20L74 2','none','stroke="#6b7a90" stroke-width="6"'))},
+  piemaker:{in:['flour','apple'],out:['pie'],pic:box('#ffb74d','#ef9a2a',re(20,18,60,18,9,'#e0a262')+re(6,23,15,8,4,'#c98a4f')+re(79,23,15,8,4,'#c98a4f')+shine(38,23,10,2.5,0))},
+  toaster:{in:['bread','jam'],out:['toast'],pic:box('#5fd0c5','#3cb0a5',pa('M26 42V20Q22 8 34 8H42Q54 8 48 20V42ZM54 42V24Q50 12 62 12H70Q82 12 76 24V42Z','#e8b066'))},
+  pan:{in:['flour','egg','milk'],out:['pancake'],pic:box('#8ea2c9','#6c82ad',re(72,24,26,7,3,'#5b4a45')+pa('M14 24H78Q76 42 62 42H30Q16 42 14 24Z','#6f6a75')+ov(46,24,32,8,'#f5bd6b'))},
+  tray:{in:['flour','butter'],out:['cookie'],pic:box('#f7a86b','#e08a48',pa('M14 34H86L80 42H20Z','#8d98ab')+ov(32,28,12,8,'#e0a45c')+ov(56,28,12,8,'#e0a45c')+ov(44,20,12,8,'#e0a45c')+ov(76,29,9,6,'#e0a45c')+[[30,27],[42,19],[48,21],[58,28],[36,30],[76,28]].map(([x,y])=>ov(x,y,2,2,'#6d3f22',no)).join(''))},
+  tractor:{in:['wheat'],out:['flour','hay'],pic:box('#ff6b5e','#dd4b40',re(68,8,8,34,3,'#6b7a90')+pa('M22 42V14H56V42Z','#d9f0fb')+re(16,6,46,10,5,'#ff6b5e'))+ov(26,86,13,13,'#4a4350')+ov(26,86,5,5,'#ffc83d')+ov(74,88,11,11,'#4a4350')+ov(74,88,4,4,'#ffc83d')},
+  blender:{in:['strawberry','milk'],out:['shake'],pic:box('#ff9ecb','#ec74ad',pa('M28 10H72L68 42H32Z','#eaf6ff')+pa('M30 22H70L68 42H32Z','#ff9db8',no)+pa('M28 10H72L68 42H32Z')+re(24,3,52,9,4,'#6b7a90'))}
 };
 const beast=(ears,c,more='',belly='#fff')=>ears+pa('M20 99Q20 74 50 74Q80 74 80 99Z',c)+ov(50,96,15,14,belly,no)+ov(50,50,34,31,c)+more;
 const cheeks=ov(26,60,5,4,'#ff9d9d',no)+ov(74,60,5,4,'#ff9d9d',no);
@@ -82,23 +88,24 @@ const loadPics=async()=>pics??=Object.fromEntries(await Promise.all(Object.entri
 
 /* ---------- levels ---------- */
 // [what, along, across, wish]: along goes from the farm (0) to the animals (1), across is 0 to 1. An upright screen turns the plan by itself.
+// Every level brings one new idea, said in the comment beside it.
 const BAKES=[
-  {n:'Flour for the bunny',at:[['wheat',0,.5],['mill',.5,.5],['bunny',1,.5,'flour']]},
-  {n:'Apple juice',at:[['apple',0,.22],['wheat',0,.78],['press',.5,.5],['bear',1,.5,'juice']]},
-  {n:'Butter',at:[['wheat',0,0],['apple',0,.5],['milk',0,1],['churn',.5,.5],['cat',1,.5,'butter']]},
-  {n:'Strawberry jam',at:[['apple',0,0],['strawberry',0,.5],['egg',0,1],['press',.5,.9],['pot',.5,.1],['pig',1,.5,'jam']]},
-  {n:'Bread',at:[['wheat',0,.5],['mill',.33,.15],['oven',.67,.85],['frog',1,.5,'bread']]},
-  {n:'Bread for the fox',at:[['milk',0,0],['wheat',0,.5],['apple',0,1],['oven',.5,0],['press',.5,.5],['mill',.5,1],['fox',1,.5,'bread']]},
-  {n:'Pancakes',at:[['egg',0,.1],['milk',0,.9],['pan',.5,.5],['chick',1,.5,'pancake']]},
-  {n:'Cake',at:[['wheat',0,0],['milk',0,1],['mill',.35,.1],['mixer',.68,.7],['bunny',1,.4,'cake']]},
-  {n:'Apple pie',at:[['strawberry',0,0],['wheat',0,.5],['apple',0,1],['mill',.35,.3],['piemaker',.68,.7],['bear',1,.4,'pie']]},
-  {n:'Jam toast',at:[['wheat',0,.1],['strawberry',0,.9],['mill',.25,.1],['pot',.4,.9],['oven',.5,.1],['toaster',.75,.55],['cat',1,.55,'toast']]},
-  {n:'Bread and cake',at:[['wheat',0,.1],['milk',0,.9],['mill',.33,.25],['oven',.67,0],['mixer',.67,.95],['pig',1,0,'bread'],['fox',1,1,'cake']]},
-  {n:'The big party',at:[['wheat',0,0],['strawberry',0,.5],['milk',0,1],['mill',.25,0],['oven',.5,0],['pot',.33,.52],['toaster',.75,.3],['blender',.62,1],['frog',1,.05,'toast'],['chick',1,1,'shake']]}
+  {n:'Juice for the bear',at:[['apple',0,.5],['press',.5,.5],['bear',1,.5,'juice']]},   // one belt after another
+  {n:'Two hungry friends',at:[['apple',0,.1],['strawberry',0,.9],['pot',.5,.1],['press',.5,.9],['bear',1,.1,'juice'],['pig',1,.9,'jam']]},   // two at once, each to its own machine
+  {n:'Fresh bread',at:[['wheat',0,.1],['water',0,.9],['oven',.5,.5],['frog',1,.5,'bread']]},   // a machine that needs two things
+  {n:'Pie for the fox',at:[['apple',0,.1],['wheat',0,.9],['mill',.35,.9],['piemaker',.7,.45],['fox',1,.45,'pie']]},   // one of the two has to be made first
+  {n:'The generous cow',at:[['egg',0,.1],['milk',0,.8],['mixer',.5,.25],['bunny',1,.2,'cake'],['cat',1,.95,'butter']]},   // the cow gives two things
+  {n:'Butter cookies',at:[['wheat',0,.1],['milk',0,.8],['mill',.35,.05],['tray',.68,.35],['chick',1,.2,'cookie'],['cat',1,.95,'milk']]},   // two things from the cow, one of them to a machine
+  {n:'Toast and jam',at:[['wheat',0,0],['water',0,.5],['strawberry',0,1],['oven',.38,.15],['pot',.38,.95],['toaster',.7,.55],['pig',1,.55,'toast']]},   // two made things come together
+  {n:'The tractor',at:[['wheat',0,.15],['apple',0,.9],['tractor',.35,.2],['piemaker',.68,.8],['bunny',1,.1,'hay'],['bear',1,.85,'pie']]},   // a machine that gives two things
+  {n:'Pancake morning',at:[['wheat',0,0],['egg',0,.5],['milk',0,1],['mill',.34,.02],['pan',.68,.45],['chick',1,.35,'pancake'],['cat',1,1,'butter']]},   // a machine that needs three things
+  {n:'Shake and cookies',at:[['wheat',0,0],['milk',0,.5],['strawberry',0,1],['mill',.34,0],['tray',.68,.2],['blender',.68,.92],['frog',1,.15,'cookie'],['pig',1,.92,'shake']]},   // both things of the cow go to machines
+  {n:'Three friends',at:[['wheat',0,0],['egg',0,.5],['milk',0,1],['tractor',.36,.05],['pan',.68,.52],['bunny',1,0,'hay'],['fox',1,.5,'pancake'],['cat',1,1,'butter']]},   // three animals
+  {n:'The big party',rows:4,at:[['wheat',0,0],['water',0,.333],['strawberry',0,.667],['milk',0,1],['oven',.3,.12],['pot',.37,.6],['toaster',.68,.28],['blender',.68,.78],['frog',1,.12,'toast'],['chick',1,.56,'shake'],['cat',1,1,'butter']]}   // everything together
 ];
 const baked=l=>!!store.get('bake:'+l.n);
-const bakeCard=l=>{const who=l.at.filter(a=>a[3]),w=who.length===1?74:50,put=(s,x,y,z)=>`<g transform="translate(${x} ${y}) scale(${z})">${s}</g>`;   // the animals and what they wish for
-  return`<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="${['#ffe3ec','#e2f4d8','#ddeefc','#fff0c9'][BAKES.indexOf(l)%4]}"/><g ${INK}>${who.map((a,i)=>{const x=who.length===1?8:80*i+18,y=who.length===1?26:50;return put(ANIMALS[a[0]]+put(FACES3.happy,0,0,1),x,y,w/100)+(who.length===1?ov(116,44,36,34,'#fff')+ov(79,62,4,3.5,'#fff'):ov(x+36,27,24,23,'#fff'))+(who.length===1?put(THINGS[a[3]],92,20,.48):put(THINGS[a[3]],x+19,10,.34))}).join('')}</g></svg>`};
+const bakeCard=l=>{const who=l.at.filter(a=>a[3]),k=who.length,put=(s,x,y,z)=>`<g transform="translate(${x} ${y}) scale(${z})">${s}</g>`,face=(a,x,y,z)=>put(ANIMALS[a[0]]+FACES3.happy,x,y,z);   // the animals and what they wish for
+  return`<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="${['#ffe3ec','#e2f4d8','#ddeefc','#fff0c9'][BAKES.indexOf(l)%4]}"/><g ${INK}>${k===1?face(who[0],8,26,.74)+ov(116,44,36,34,'#fff')+ov(79,62,4,3.5,'#fff')+put(THINGS[who[0][3]],92,20,.48):who.map((a,i)=>{const x=160/k*(i+.5)+(k===2?4:0);return face(a,x-23,52,.46)+ov(x,27,23,22,'#fff')+put(THINGS[a[3]],x-16,11,.32)}).join('')}</g></svg>`};
 
 /* ---------- the factory ---------- */
 const bakeCv=$('#bakeCv');
@@ -107,8 +114,8 @@ const loud=()=>cur==='bakery'&&!bake.won;
 const tune=(...m)=>m.forEach((n,i)=>setTimeout(()=>{if(cur==='bakery')playNote(n)},i*110));
 async function openBake(i){
   wakeAudio();try{await loadPics()}catch(e){console.error(e);return toast("Couldn't open")}
-  bake={i,belts:[],drag:null,hint:null,bits:[],t:0,won:0,nodes:BAKES[i].at.map(([id,u,v,wish])=>({id,u,v,k:wish?'eat':FARM[id]?'farm':'make',out:wish?null:FARM[id]?id:MACHINES[id].out,in:wish?[wish]:MACHINES[id]?.in||[],
-    have:{},got:0,busy:0,ready:false,next:0,mood:'ok',until:0,hop:-9}))};
+  bake={i,belts:[],drag:null,hint:null,bits:[],t:0,won:0,nodes:BAKES[i].at.map(([id,u,v,wish])=>({id,u,v,k:wish?'eat':FARM[id]?'farm':'make',outs:wish?[]:FARM[id]?GIVES[id]||[id]:MACHINES[id].out,in:wish?[wish]:MACHINES[id]?.in||[],
+    have:{},got:0,busy:0,ready:[],next:0,mood:'ok',until:0,hop:-9}))};
   $('#bakeEnd').hidden=true;show('bakery');sizeBake();if(!i)bake.hint={at:0,soon:.8};bakeLast=0;if(!bakeRaf)bakeRaf=requestAnimationFrame(bakeLoop);
 }
 const feel=(n,mood,time=.9)=>{n.mood=mood;n.until=bake.t+time;n.hop=bake.t};
@@ -120,13 +127,13 @@ function bakeStep(dt){
     if(B.t>n.until)n.mood='ok';
     if(n.k==='farm')for(const b of outOf(n)){if(free(b,EVERY))b.things.push(0)}
     if(n.k!=='make')continue;
-    if(!n.busy&&!n.ready&&n.in.every(t=>n.have[t]>0)){n.in.forEach(t=>n.have[t]--);n.busy=WORK}
-    if(n.busy){n.busy=Math.max(0,n.busy-dt);if(!n.busy){n.ready=true;feel(n,'happy',.6);steam(n.x,n.y-B.s*.5,8,'#ffffff');if(loud())playNote(79)}}
-    if(n.ready){const o=outOf(n);for(let i=0;i<o.length;i++){const b=o[(n.next+i)%o.length];if(free(b,GAP)){b.things.push(0);n.next=(n.next+i+1)%o.length;n.ready=false;break}}}   // shares between its belts
+    if(!n.busy&&n.ready.length<n.outs.length&&n.in.every(t=>n.have[t]>0)){n.in.forEach(t=>n.have[t]--);n.busy=WORK}
+    if(n.busy){n.busy=Math.max(0,n.busy-dt);if(!n.busy){n.ready=[...n.outs];feel(n,'happy',.6);steam(n.x,n.y-B.s*.5,8,'#ffffff');if(loud())playNote(79)}}
+    for(const t of[...n.ready]){const o=outOf(n).filter(b=>b.t===t);for(let i=0;i<o.length;i++){const b=o[(n.next+i)%o.length];if(free(b,GAP)){b.things.push(0);n.next=(n.next+i+1)%o.length;n.ready.splice(n.ready.indexOf(t),1);break}}}   // shares between its belts; a thing without a belt waits and never stops the other one
   }
   for(const b of[...B.belts]){
     if(b.bad){b.things=b.things.map(d=>d-dt*SPEED*1.4).filter(d=>d>0);if(!b.things.length)dropBelt(b);continue}
-    const n=b.b,t=b.a.out,likes=n.in.includes(t),room=!likes||n.k==='eat'||(n.have[t]||0)<STORE,end=b.len-(room?.25:.78);
+    const n=b.b,t=b.t,likes=n.in.includes(t),room=!likes||n.k==='eat'||(n.have[t]||0)<STORE,end=b.len-(room?.25:.78);
     b.things.forEach((d,i)=>{b.things[i]=Math.max(d,Math.min(d+dt*SPEED,i?b.things[i-1]-GAP:end))});
     if(!room||!b.things.length||b.things[0]<end-1e-6)continue;
     if(!likes){b.bad=true;feel(n,'yuck',1.3);if(loud())tune(50,46);continue}
@@ -161,8 +168,8 @@ function layBelt(b){   // from the finger's line to a smooth belt between the tw
 function addBelt(a,b,px){
   if(a.k==='eat'||b.k==='farm'){[a,b]=[b,a];px=[...px].reverse()}   // drawn from the animal back to the machine is fine too
   if(a===b||a.k==='eat'||b.k==='farm')return null;
-  const{w,h,up}=bake,belt={a,b,things:[],bad:false,line:px.map(([x,y])=>up?[y/h,x/w]:[x/w,y/h])};
-  bake.belts=bake.belts.filter(o=>o.a!==a||o.b!==b);bake.belts.push(belt);layBelt(belt);feel(b,'happy',.4);a.hop=bake.t;if(loud())playNote(72);return belt;
+  const{w,h,up}=bake,fits=a.outs.filter(t=>b.in.includes(t)),t=fits.find(t=>!bake.belts.some(o=>o.a===a&&o.b===b&&o.t===t))||fits[0]||a.outs[0],belt={a,b,t,things:[],bad:false,line:px.map(([x,y])=>up?[y/h,x/w]:[x/w,y/h])};
+  bake.belts=bake.belts.filter(o=>o.a!==a||o.b!==b||fits.length&&o.t!==t);bake.belts.push(belt);layBelt(belt);feel(b,'happy',.4);a.hop=bake.t;if(loud())playNote(72);return belt;
 }
 function dropBelt(b){bake.belts=bake.belts.filter(o=>o!==b);for(let d=.6;d<b.len-.3;d+=.45){const[x,y]=spot(b,d);steam(x,y,3,'#b8c2d6')}}
 const nodeAt=(x,y,r=.8)=>bake.nodes.map(n=>[Math.hypot(x-n.x,y-n.y)/bake.s,n]).sort((a,b)=>a[0]-b[0]).find(a=>a[0]<r)?.[1];
@@ -181,7 +188,7 @@ bakeCv.addEventListener('pointercancel',e=>{if(bake?.drag?.id===e.pointerId)bake
 
 const HINT=3.4;
 function nextBelt(){   // the first belt still missing, starting from the farm
-  const maker=t=>bake.nodes.find(n=>n.out===t),need=n=>{for(const t of n.in){const m=maker(t),deep=need(m);if(deep)return deep;if(!outOf(m).some(b=>b.b===n))return[m,n]}return null};
+  const maker=t=>bake.nodes.find(n=>n.outs.includes(t)),need=n=>{for(const t of n.in){const m=maker(t),deep=need(m);if(deep)return deep;if(!outOf(m).some(b=>b.b===n&&b.t===t))return[m,n]}return null};
   for(const n of bake.nodes)if(n.k==='eat'&&n.got<ORDER){const f=need(n);if(f)return f}
   return null;
 }
@@ -191,7 +198,7 @@ $('#bakeNext').onclick=()=>openBake((bake.i+1)%BAKES.length);
 
 /* ---------- drawing ---------- */
 function sizeBake(){
-  const st=$('#bakeStage'),w=st.clientWidth,h=st.clientHeight,up=h>w,long=up?h:w,wide=up?w:h,s=Math.min(wide/4.5,long/(up?8.6:8),190),r=Math.min(2,devicePixelRatio||1),B=bake;
+  const st=$('#bakeStage'),w=st.clientWidth,h=st.clientHeight,up=h>w,long=up?h:w,wide=up?w:h,s=Math.min(wide/(BAKES[bake.i].rows===4?5.2:4.5),long/(up?8.6:8),190),r=Math.min(2,devicePixelRatio||1),B=bake;
   Object.assign(B,{w,h,s,up,r,drag:null});bakeCv.width=w*r;bakeCv.height=h*r;
   for(const n of B.nodes){const a=s*.86+n.u*(long-s*1.72),c=s*.76+n.v*(wide-s*1.52);n.x=up?c:a;n.y=(up?a:c)+(n.k==='eat'?s*.2:-s*.2)}   // the middle of the body: a sign hangs below, a wish floats above
   B.belts.forEach(layBelt);
@@ -214,9 +221,9 @@ function drawBake(){
     for(let d=(b.bad?-t:t)*SPEED%.4;d<b.len;d+=.4){if(d<0)continue;const[x,y,a]=spot(b,d),c=Math.cos(a)*s*.05,q=Math.sin(a)*s*.05;g.beginPath();g.moveTo(x-c+q*1.4,y-q-c*1.4);g.lineTo(x+c,y+q);g.lineTo(x-c-q*1.4,y-q+c*1.4);g.stroke()}}
   const d=B.drag;let aim=null;
   if(d?.from&&d.px.length>1){track(g,[[d.from.x,d.from.y],...d.px],s);aim=nodeAt(...d.px.at(-1),1);if(aim===d.from)aim=null}
-  for(const b of B.belts)for(const at of b.things){const[x,y]=spot(b,at);stamp(g,b.a.out,x,y-s*.05,s*.46)}
+  for(const b of B.belts)for(const at of b.things){const[x,y]=spot(b,at);stamp(g,b.t,x,y-s*.05,s*.46)}
   for(const n of B.nodes)drawNode(g,n,n===aim||n===d?.from);
-  if(d?.from&&d.px.length>1)stamp(g,d.from.out||d.from.in[0],...d.px.at(-1),s*.4);
+  if(d?.from&&d.px.length>1){const o=d.from,all=o.k==='eat'?o.in:o.outs,fits=aim?all.filter(t=>aim.in.includes(t)):[],[x,y]=d.px.at(-1);(fits.length?fits:all).forEach((t,i,l)=>stamp(g,t,x+(i-(l.length-1)/2)*s*.36,y,s*.4))}   // the belt takes what the machine under the finger likes
   if(B.hint&&B.hint.at>=(B.hint.soon||0)){const f=nextBelt();if(f){const k=((B.hint.at-(B.hint.soon||0))%(HINT/2))/(HINT/2),e=Math.min(1,k*1.35),q=e*e*(3-2*e),[a,b]=f,x=a.x+(b.x-a.x)*q,y=a.y+(b.y-a.y)*q;
     track(g,[[a.x,a.y],[x,y]],s,true);g.font=`${s*.62}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='top';g.fillStyle='#000';g.fillText('👆',x,y)}}
   for(const p of B.bits){g.globalAlpha=Math.min(1,p.life*3);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}g.globalAlpha=1;
@@ -231,12 +238,12 @@ function drawNode(g,n,lit){
   if(n.id==='mill')stamp(g,'sails',x,y-s*.26,s*.62,t*(n.busy?7:.5));
   if(n.k==='make')stamp(g,'face:'+n.mood,x,y+s*.15,s*.62,turn);
   if(n.k==='eat')stamp(g,'face:'+(won?'happy':n.mood),x,y+s*.02,s*.8);
-  if(n.k==='farm')return void(pill(g,n.x,n.y+s*.62,s*.46,s*.4,s*.13),stamp(g,n.id,n.x,n.y+s*.62,s*.32));
+  if(n.k==='farm'){const k=n.outs.length;pill(g,n.x,n.y+s*.62,s*(.1+.36*k),s*.4,s*.13);return n.outs.forEach((o,i)=>stamp(g,o,n.x+(i-(k-1)/2)*s*.36,n.y+s*.62,s*.32))}
   if(n.k==='make'){   // the sign: what goes in, and what comes out
-    const c=s*.36,k=n.in.length,wide=c*(k+1)+s*.34,yy=n.y+s*.64;pill(g,n.x,yy,wide,s*.42,s*.13);let at=n.x-wide/2+s*.08+c/2;
+    const c=s*.36,k=n.in.length,m=n.outs.length,wide=c*(k+m)+s*.34,yy=n.y+s*.64;pill(g,n.x,yy,wide,s*.42,s*.13);let at=n.x-wide/2+s*.08+c/2;
     for(const i of n.in){g.globalAlpha=n.have[i]||n.busy?1:.5;stamp(g,i,at,yy,s*.32);g.globalAlpha=1;at+=c}
-    at-=c/2-s*.02;g.fillStyle='#ff8a2f';g.beginPath();g.moveTo(at,yy-s*.09);g.lineTo(at+s*.13,yy);g.lineTo(at,yy+s*.09);g.fill();stamp(g,n.out,n.x+wide/2-s*.07-c/2,yy,s*.36);
-    if(n.ready)stamp(g,n.out,n.x,n.y-s*(.5+Math.abs(Math.sin(t*4))*.12),s*.5);   // finished, and waiting for a belt
+    at-=c/2-s*.02;g.fillStyle='#ff8a2f';g.beginPath();g.moveTo(at,yy-s*.09);g.lineTo(at+s*.13,yy);g.lineTo(at,yy+s*.09);g.fill();n.outs.forEach((o,i)=>stamp(g,o,n.x+wide/2-s*.07-c*(m-i-.5),yy,s*.35));
+    n.ready.forEach((o,i,l)=>stamp(g,o,n.x+(i-(l.length-1)/2)*s*.45,n.y-s*(.5+Math.abs(Math.sin(t*4))*.12),s*.5));   // finished, and waiting for a belt
     return;
   }
   const by=n.y-s*.68;pill(g,n.x,by,s*1.16,s*.52,s*.2);stamp(g,n.in[0],n.x-s*.28,by,s*.44);

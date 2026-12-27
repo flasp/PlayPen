@@ -1,6 +1,7 @@
 """Plays every puzzle to the end in a browser, with real taps. Run: python3 tests/check.py [folder for screenshots] [screen sizes]"""
 import os, pathlib, sys, threading, functools, http.server
 from playwright.sync_api import sync_playwright
+from space import play_space
 ROOT = pathlib.Path(__file__).parent.parent / 'app/src/main/assets'
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -105,11 +106,13 @@ with sync_playwright() as p:
         for k in range(12):
             pg.locator('#pickGrid .card').nth(k).click(); pg.locator('#bakery').wait_for(); pg.evaluate('cancelAnimationFrame(bakeRaf)'); assert fits('#bakery .jbar .btn')
             assert pg.evaluate("(()=>{const{nodes:n,s,w,h}=bake;return n.every((a,i)=>a.x>s*.5&&a.x<w-s*.5&&a.y>s*.5&&a.y<h-s*.5&&n.every((b,j)=>i===j||Math.hypot(a.x-b.x,a.y-b.y)>s*1.15))})()"), ('things too close or off screen', size, k)
-            if k == 1: # wheat in the apple press: a yuck face, then the belt goes away; a tap takes a belt away; letting go nowhere leaves nothing
-                drag(node(1), node(2)); assert belts() == 1; run(3); shot('bake-yuck'); run(9); assert belts() == 0 and pg.evaluate('!bake.nodes[2].have.wheat'), 'a wrong belt stays'
-                drag(node(0), node(2)); x, y = pg.evaluate('bake.belts[0].pts[Math.floor(bake.belts[0].pts.length/2)]'); o = pg.locator('#bakeCv').bounding_box(); pg.mouse.click(o['x'] + x, o['y'] + y); assert belts() == 0, 'a tap does not take the belt away'
-                a, b = node(0), node(2); drag(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); assert belts() == 0
-            for n in range(12):
+            if k == 3: # wheat in the pie maker, which wants flour: a yuck face, then the belt goes away; a tap takes a belt away; letting go nowhere leaves nothing
+                drag(node(1), node(3)); assert belts() == 1; run(4); shot('bake-yuck'); run(9); assert belts() == 0 and pg.evaluate('!bake.nodes[3].have.wheat'), 'a wrong belt stays'
+                drag(node(0), node(3)); x, y = pg.evaluate('bake.belts[0].pts[Math.floor(bake.belts[0].pts.length/2)]'); o = pg.locator('#bakeCv').bounding_box(); pg.mouse.click(o['x'] + x, o['y'] + y); assert belts() == 0, 'a tap does not take the belt away'
+                a = node(0); drag(a, pg.evaluate('[bake.w*(bake.up?.45:.2),bake.h*(bake.up?.24:.45)]')); assert belts() == 0
+            if k == 4: # the cow gives what the other one likes: milk to the mixer, butter to the cat, and a missing belt stops nothing
+                drag(node(1), node(2)); drag(node(1), node(4)); assert pg.evaluate('bake.belts.map(b=>b.t).join()') == 'milk,butter'; run(20); assert pg.evaluate('bake.nodes[4].got') == 3; pg.evaluate('bake.belts=[]')
+            for n in range(16):
                 f = pg.evaluate('(()=>{const f=nextBelt();return f&&f.map(n=>[n.x,n.y])})()')
                 if not f: break
                 drag(*(f[::-1] if n == 1 else f), 14); assert belts() == n + 1, ('belt not made', size, k, n)
@@ -140,5 +143,6 @@ with sync_playwright() as p:
         pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 0; pg.click('#picker [data-go=home]'); pg.click('[data-go=toys]'); assert pg.locator('.got').count() == 0; pg.locator('#pickGrid .card').nth(1).click(); assert pg.evaluate('wash.t.left===wash.t.all'), 'washed by another player'; pg.evaluate(f'void eval({DRIVER!r})'); assert pg.evaluate('T.wash(9)')[:2] == [True, 1], 'the short game is water only'; pg.evaluate('goBack()'); pg.click('#picker [data-go=home]'); pg.click('[data-go=draw]'); stroke(.5); pg.click(home); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 2, 'the washed toy and the drawing'; pg.click('#gallery [data-go=home]')
         pg.click('#me'); pg.locator('#kids .big').nth(0).click(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 51 + toys; pg.click('#gallery [data-go=home]'); pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 10
         pg.evaluate("store.set('kids',Array.from({length:8},(_,i)=>({id:i+1,face:FACES[i],name:'Player number'})));openWho()"); assert fits('#who .big, #grown') and pg.locator('#kids .big').count() == 8; shot('who-eight')
+        pg.locator('#kids .big').nth(0).click(); play_space(pg, shot)
         pg.close(); print(size, 'ok', flush=True)
     assert not errs, errs[:3]

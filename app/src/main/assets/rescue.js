@@ -1,13 +1,14 @@
 /* The rescue game. A firetruck drives through a toy city, seen from above, and puts out the fires.
    One finger: the truck drives toward it for as long as it is held. Near a fire the truck sprays by itself, and a finger on the flames aims the water.
-   Every mission has its own city, always the same for the same number. It is built with the shapes of toys.js; north is -z, the camera looks from the south. */
+   It never ends: new fires keep appearing, a few at a time, and nothing gets worse by waiting. The city is always the same one, so that children learn their way. It is built with the shapes of toys.js; north is -z, the camera looks from the south. */
 const Rescue=(()=>{   // closed off, so that its names can't clash with those of the other games
 const LOT=[11,9],ROAD=6,       // a block between the roads: x, z
   BODY=1.35,                   // the truck keeps this far from a block
   REACH=5.6,SPEED=8.5,         // how far the water goes, how fast the truck drives
+  BLOCKS=4,FIRES=3,            // blocks along each side of the city, most fires at the same time
   TILT=.88,FRIENDS='🐱🐶🐰🐼🐨🐯🐸🐵🐷🐭🦊🐻';
 const cityCv=$('#rescueCv'),cityStage=$('#rescueStage');
-let city=null,    // {m: mission, half: [x, z] size, blocks: [x, z], fires: [{b: building, flames, friend, out}], x, z, yaw, side: way around a block, won, idle}
+let city=null,    // {half: [x, z] size, blocks: [x, z], homes: buildings, fires: [{b: building, flames, friend}] that burn now, wait: seconds to the next one, saved: how many so far, x, z, yaw, side: way around a block, idle}
   town=null,      // {r: renderer, scene, sun, cam, bits, truck, gun, lamps, map: this city's meshes, mat, flame}
   steer=null;     // the finger: {id, x, y, aim: on a flame, truck: on the truck}
 
@@ -44,8 +45,8 @@ function building(t,kind,x,z,w,d,wall,roof,rand){
     top+=.15}
   const f=front+.35;return{x,z,w,d,top,burn:[[x-w*.28,top+.1,z+d*.12],[x+w*.3,h*.5,f],[x-w*.3,h*.55,f],[x+w*.24,top+.1,z+d*.2]]};
 }
-function buildCity(m){
-  const rand=dice(m*7919),pickOne=a=>a[rand()*a.length|0],nx=m<3?2:3,nz=m<6?2:3,want=m<3?3:m<6?5:Math.min(8,m),each=m<3?2:m<6?3:4,
+function buildCity(){
+  const rand=dice(7919),pickOne=a=>a[rand()*a.length|0],nx=BLOCKS,nz=BLOCKS,
     half=[(nx*LOT[0]+(nx+1)*ROAD)/2,(nz*LOT[1]+(nz+1)*ROAD)/2],blocks=[],homes=[],geos=[],g=new CityToy(.35),[W2,D2]=half;
   // the ground: road, dashes, zebra crossings, and trees all around
   g.slab('#8ed36b',[W2*2+90,.4,D2*2+90],.1,[0,-.32,0]).slab('#f3ead8',[W2*2+1.6,.3,D2*2+1.6],.1,[0,-.2,0]).slab('#6f7787',[W2*2,.3,D2*2],.1,[0,-.15,0]);
@@ -55,10 +56,10 @@ function buildCity(m){
   for(let i=1;i<nx;i++)for(let a=-2;a<3;a++)dash(at(i,0)-(LOT[0]+ROAD)/2+a*1.05,at(nz-1,1)+LOT[1]/2-1,.55,1.8);
   for(let k=0;k<(W2+D2)*1.1;k++){const s=rand()*4|0,a=rand()*2-1,o=2.5+rand()*7;g.tree(s<2?a*(W2+6):(s-2.5)*2*(W2+o),s<2?(s-.5)*2*(D2+o):a*(D2+6),1+rand()*.5,pickOne(['#4fb85a','#3fa35a','#74c455']))}
   geos.push(g.done());
-  const park=1+(rand()*(nx*nz-1)|0);
+  const parks=[2,nx*2+1,nx*nz-1];
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
     const x=at(i,0),z=at(j,1),t=new CityToy(.35);blocks.push([x,z]);t.slab('#efe6d6',[LOT[0],.36,LOT[1]],.12,[x,0,z]).slab('#a5dd7d',[LOT[0]-1.6,.36,LOT[1]-1.6],.12,[x,.08,z]);
-    if(j*nx+i===park){
+    if(parks.includes(j*nx+i)){
       t.ball('#6cc9f2',[2.6,.08,1.6],[x-.8,.27,z+.5]).tree(x+3.6,z-2.4,1.2).tree(x-3.8,z-2.6,1,'#f7a8c4').tree(x+3.7,z+2.2,1,'#f7a8c4').tree(x-.2,z-2.7,1.1);
       t.ball('#ffd23f',[.5,.34,.36],[x-1.2,.5,z+.5]).ball('#ffd23f',[.24,.24,.24],[x-.85,.88,z+.5]).ball('#ff8b3d',[.14,.06,.1],[x-.62,.86,z+.5]);
     }else if(rand()<.72){
@@ -66,10 +67,7 @@ function buildCity(m){
     }else{homes.push(building(t,pickOne(['house','tower']),x,z-.3,6.4,4.4,pickOne(WALLS),pickOne(ROOFS),rand));t.tree(x-4,z+2.6,.9).tree(x+4,z+2.6,.9,'#74c455')}
     geos.push(t.done());
   }
-  for(let i=homes.length;--i>0;){const j=rand()*(i+1)|0;[homes[i],homes[j]]=[homes[j],homes[i]]}
-  const friends=[...FRIENDS],first=rand()*friends.length|0,
-    fires=homes.slice(0,want).map((b,i)=>({b,friend:friends[(first+i)%friends.length],out:false,flames:b.burn.slice(0,each).map((at,k)=>({at,left:1,beat:i*2+k*1.7}))}));
-  return{m,half,blocks,geos,fires,x:at(0,0)+(LOT[0]+ROAD)/2,z:D2-ROAD/2,yaw:Math.PI/2,side:0,way:[0,0],free:0,won:false,idle:3,steam:0};
+  return{half,blocks,geos,homes,fires:[],wait:0,saved:store.get('rescue',{}).saved||0,x:0,z:0,yaw:Math.PI/2,side:0,way:[0,0],free:0,idle:3,steam:0};
 }
 
 /* ---------- drawing ---------- */
@@ -98,10 +96,10 @@ function onGround(x,y){   // the spot of the city under the finger, at the heigh
 function paintCity(now){
   const{r,scene,sun,cam,truck,gun,lamps,far}=town,c=city;
   truck.position.set(c.x,.02,c.z);truck.rotation.y=c.yaw;
-  lamps.forEach((l,i)=>l.scale.setScalar((!c.won||c.horn>now)&&(now/(c.horn>now?130:260)|0)%2===i?1.35:.85));
+  lamps.forEach((l,i)=>l.scale.setScalar((c.fires.length||c.horn>now)&&(now/(c.horn>now?130:260)|0)%2===i?1.35:.85));
   cam.position.set(c.x,Math.sin(TILT)*far,c.z+Math.cos(TILT)*far);cam.lookAt(c.x,0,c.z);cam.updateMatrixWorld();sun.position.set(c.x-13,30,c.z+16);sun.target.position.set(c.x,0,c.z);
   gun.rotation.set(0,0,0);if(c.jet){const[x,y,z]=c.jet.at;gun.rotation.set(0,Math.atan2(c.z-z,x-c.x)-c.yaw,.45)}
-  for(const f of c.fires)for(const a of f.flames){a.mesh.visible=a.left>0;const s=.35+.65*a.left,t=now/1000*7+a.beat;a.mesh.scale.set(s*(1+.08*Math.sin(t*1.3)),s*(1+.16*Math.sin(t)),s);a.mesh.rotation.z=.12*Math.sin(t*.7)}
+  for(const f of c.fires)for(const a of f.flames){a.mesh.visible=a.left>0;const s=(.35+.65*a.left)*a.grown,t=now/1000*7+a.beat;a.mesh.scale.set(s*(1+.08*Math.sin(t*1.3)),s*(1+.16*Math.sin(t)),s);a.mesh.rotation.z=.12*Math.sin(t*.7)}
   r.render(scene,cam);
   // over the picture: the way the finger steers, the nearest fire that is out of sight, and what to do
   const[x,y]=onScreen(c.x,.8,c.z),aim=$('#rescueAim'),on=steer&&!steer.aim&&steer.moved;aim.style.display=on?'':'none';
@@ -116,7 +114,7 @@ function paintCity(now){
 
 /* ---------- playing ---------- */
 const gap=(b,x,z)=>Math.hypot(Math.max(0,Math.abs(x-b.x)-b.w/2),Math.max(0,Math.abs(z-b.z)-b.d/2));   // from the truck to a building
-const nearest=()=>city.fires.filter(f=>!f.out).sort((a,b)=>gap(a.b,city.x,city.z)-gap(b.b,city.x,city.z))[0];
+const nearest=()=>[...city.fires].sort((a,b)=>gap(a.b,city.x,city.z)-gap(b.b,city.x,city.z))[0];
 // the nearest point of a block that the truck would touch at (x, z), as [push x, push z, distance]
 function touching(x,z){
   for(const[bx,bz]of city.blocks){const dx=x-Math.max(bx-LOT[0]/2,Math.min(bx+LOT[0]/2,x)),dz=z-Math.max(bz-LOT[1]/2,Math.min(bz+LOT[1]/2,z)),d=Math.hypot(dx,dz);if(d<BODY&&d>0)return[dx/d,dz/d,d,bx,bz]}
@@ -136,7 +134,7 @@ function drive(dt){
   const[a,b]=c.half;c.x=Math.max(BODY-a,Math.min(a-BODY,c.x));c.z=Math.max(BODY-b,Math.min(b-BODY,c.z));
 }
 function flameAt(x,y,r){   // the burning flame within reach of the truck that is closest to the finger
-  let best=null;for(const f of city.fires)if(!f.out&&gap(f.b,city.x,city.z)<REACH)for(const a of f.flames)if(a.left>0){const[u,v]=onScreen(a.at[0],a.at[1]+.6,a.at[2]),d=Math.hypot(u-x,v-y);if(d<r){r=d;best=a}}
+  let best=null;for(const f of city.fires)if(gap(f.b,city.x,city.z)<REACH)for(const a of f.flames)if(a.left>0){const[u,v]=onScreen(a.at[0],a.at[1]+.6,a.at[2]),d=Math.hypot(u-x,v-y);if(d<r){r=d;best=a}}
   return best;
 }
 function splash(dt){
@@ -148,18 +146,25 @@ function splash(dt){
     c.steam+=dt*110;for(;c.steam>1;c.steam--){const q=Math.random();throwBit(from,[(x-from[0])/T+rnd(-.5,.5),(y+.5-from[1])/T+G*T/2+rnd(-.5,.5),(z-from[2])/T+rnd(-.5,.5)],rnd(.16,.38),[.35+q*.6,.75+q*.25,1],T+.1,G,b)}
     c.jet.left-=dt*(aimed?.85:.38);if(c.jet.left<=0){c.jet.left=0;playNote(72);for(let i=0;i<14;i++)throwBit([x+rnd(-.5,.5),y+rnd(0,1),z],[rnd(-1,1),rnd(.5,2),rnd(0,1)],rnd(.4,.8),[1,1,1],rnd(.5,1.1),-1,b)}
   }
-  for(const f of c.fires)if(!f.out){
+  for(const f of [...c.fires]){
+    for(const a of f.flames)a.grown=Math.min(1,a.grown+dt);
     for(const a of f.flames)if(a.left>0&&Math.random()<dt*5)throwBit([a.at[0]+rnd(-.3,.3),a.at[1]+1.5,a.at[2]],[rnd(-.2,.5),rnd(1,1.8),0],rnd(.5,1),Array(3).fill(rnd(.55,.75)),rnd(.9,1.6),-.4,b);
     if(f.flames.every(a=>a.left<=0))saveHome(f)}
 }
-function saveHome(f){   // the fire is out: whoever lives there says thank you
-  const c=city;f.out=true;c.jet=null;const e=document.createElement('div');e.className='saved';e.innerHTML=`<b>${f.friend}❤️</b>`;e.at=[f.b.x,f.b.top+.6,f.b.z];cityStage.append(e);setTimeout(()=>e.remove(),3000);
-  const done=c.fires.every(f=>f.out);store.set('rescue',done?{m:c.m+1}:{m:c.m,out:c.fires.map(f=>+f.out)});showFires();
-  (done?[60,64,67,72,76,79]:[67,72,76]).forEach((m,i)=>setTimeout(()=>{if(cur==='rescue')playNote(m)},i*120));
-  if(done){c.won=true;$('#rescueNext').hidden=false;for(let i=0;i<200;i++)throwBit([c.x+rnd(-9,9),rnd(5,12),c.z+rnd(-7,7)],[rnd(-1,1),rnd(-1,2),rnd(-1,1)],rnd(.25,.5),hex(COLORS[i%11]).map(v=>v/255),rnd(2,3.6),2,town.bits)}
+function light(){   // a fire starts somewhere else: not where one just was, nor right beside the truck
+  const c=city,free=c.homes.filter(b=>b!==c.last&&!c.fires.some(f=>f.b===b)&&gap(b,c.x,c.z)>REACH+3),b=free[Math.random()*free.length|0],friends=[...FRIENDS];
+  const f={b,friend:friends[c.homes.indexOf(b)%friends.length],flames:b.burn.slice(0,3).map((at,k)=>({at,left:1,grown:0,beat:k*1.7,mesh:new THREE.Mesh(town.flame,town.fireMat)}))};
+  f.flames.forEach(a=>{a.mesh.position.set(...a.at);town.map.add(a.mesh)});c.fires.push(f);showFires();
 }
-function showFires(){const l=$('#rescueFires'),n=city.fires.filter(f=>!f.out).length;l.innerHTML=city.fires.map(f=>f.out?`<i class="ok">${f.friend}</i>`:'<i>🔥</i>').join('');l.setAttribute('aria-label',n+' fires left')}
-function stepCity(dt){const c=city;c.idle=steer?0:c.idle+dt;drive(dt);splash(dt);moveBits(town.bits,dt)}
+function saveHome(f){   // the fire is out: whoever lives there says thank you
+  const c=city;c.fires=c.fires.filter(o=>o!==f);f.flames.forEach(a=>town.map.remove(a.mesh));c.last=f.b;c.jet=null;c.saved++;c.wait=Math.max(c.wait,c.fires.length?3:1.5);
+  const e=document.createElement('div');e.className='saved';e.innerHTML=`<b>${f.friend}❤️</b>`;e.at=[f.b.x,f.b.top+.6,f.b.z];cityStage.append(e);setTimeout(()=>e.remove(),3000);
+  const party=c.saved%5===0;store.set('rescue',{saved:c.saved});showFires();   // every fifth one is a party
+  (party?[60,64,67,72,76,79]:[67,72,76]).forEach((m,i)=>setTimeout(()=>{if(cur==='rescue')playNote(m)},i*120));
+  if(party)for(let i=0;i<200;i++)throwBit([c.x+rnd(-9,9),rnd(5,12),c.z+rnd(-7,7)],[rnd(-1,1),rnd(-1,2),rnd(-1,1)],rnd(.25,.5),hex(COLORS[i%11]).map(v=>v/255),rnd(2,3.6),2,town.bits);
+}
+function showFires(){const l=$('#rescueFires'),n=city.fires.length;l.innerHTML=`<b>❤️<span>${city.saved}</span></b>`+'<i>🔥</i>'.repeat(n);l.setAttribute('aria-label',`${city.saved} homes saved, ${n} on fire`)}
+function stepCity(dt){const c=city;if(c.fires.length<FIRES&&(c.wait-=dt)<=0){light();c.wait=rnd(4,8)}c.idle=steer?0:c.idle+dt;drive(dt);splash(dt);moveBits(town.bits,dt)}
 let cityLast=0,cityRaf=0;
 function cityLoop(now){
   cityRaf=0;if(cur!=='rescue'){hiss(false);steer=null;return}
@@ -167,11 +172,10 @@ function cityLoop(now){
 }
 function openRescue(){
   try{setupTown()}catch(e){console.error(e);return toast("This screen can't show 3D toys")}
-  wakeAudio();const o=store.get('rescue',{}),{map,mat,flame,fireMat,bits}=town;steer=null;
+  wakeAudio();const{map,mat,flame,bits}=town;steer=null;
   map.children.forEach(k=>{if(k.geometry!==flame)k.geometry.dispose()});map.clear();cityStage.querySelectorAll('.saved').forEach(e=>e.remove());bits.life.fill(0);
-  city=buildCity(o.m||1);city.geos.forEach(g=>{const k=new THREE.Mesh(g,mat);k.castShadow=k.receiveShadow=true;map.add(k)});
-  city.fires.forEach((f,i)=>{f.out=!!o.out?.[i];f.flames.forEach(a=>{if(f.out)a.left=0;a.mesh=new THREE.Mesh(flame,fireMat);a.mesh.position.set(...a.at);map.add(a.mesh)})});
-  $('#rescueNext').hidden=true;showFires();show('rescue');sizeCity();cityLast=performance.now();if(!cityRaf)cityRaf=requestAnimationFrame(cityLoop);
+  city=buildCity();city.geos.forEach(g=>{const k=new THREE.Mesh(g,mat);k.castShadow=k.receiveShadow=true;map.add(k)});
+  showFires();show('rescue');sizeCity();cityLast=performance.now();if(!cityRaf)cityRaf=requestAnimationFrame(cityLoop);
 }
 function siren(){city.horn=performance.now()+1500;[76,71,76,71].forEach((m,i)=>setTimeout(()=>{if(cur==='rescue')playNote(m)},i*330))}
 const cityFinger=e=>{const r=cityCv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -179,7 +183,6 @@ cityCv.addEventListener('pointerdown',e=>{e.preventDefault();if(steer)return;try
   const[x,y]=cityFinger(e),[gx,gz]=onGround(x,y),truck=Math.hypot(gx-city.x,gz-city.z)<2.2;steer={id:e.pointerId,x,y,x0:x,y0:y,truck,moved:!truck,aim:!truck&&!!flameAt(x,y,Math.max(46,cityStage.clientHeight*.08))}});
 cityCv.addEventListener('pointermove',e=>{if(steer?.id!==e.pointerId)return;[steer.x,steer.y]=cityFinger(e);if(Math.hypot(steer.x-steer.x0,steer.y-steer.y0)>14)steer.moved=true});
 ['pointerup','pointercancel'].forEach(n=>cityCv.addEventListener(n,e=>{if(steer?.id!==e.pointerId)return;if(n==='pointerup'&&steer.truck&&!steer.moved)siren();steer=null}));
-$('#rescueNext').onclick=openRescue;
 addEventListener('resize',()=>{if(cur==='rescue')sizeCity()});
-return{open:openRescue,get state(){return{city,town}},stepCity,nearest,gap,onScreen,touching,TILT,REACH,BODY};   // all but open are for tests/check.py
+return{open:openRescue,get state(){return{city,town}},stepCity,nearest,gap,onScreen,touching,TILT,REACH,BODY,FIRES};   // all but open are for tests/check.py
 })();

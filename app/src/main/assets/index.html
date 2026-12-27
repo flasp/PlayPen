@@ -189,7 +189,8 @@ header h2{margin:0;font-size:28px;flex:1}
 #rescueAim line{stroke-dasharray:1 20;stroke-width:12}
 #rescueFires{display:flex;flex-direction:column;align-items:center;gap:min(8px,1vmin);font-size:clamp(20px,6vmin,48px);line-height:1}
 #rescueFires i{font-style:normal;padding:min(4px,.6vmin);border-radius:14px}
-#rescueFires .ok{background:#c8efca}
+#rescueFires b{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:14px;background:#ffe3e8}
+#rescueFires span{font-size:.7em}
 #rescueWay,#rescueHand,.saved{position:absolute;left:0;top:0;line-height:1}
 #rescueWay{width:clamp(56px,12vmin,92px);height:clamp(56px,12vmin,92px);margin:calc(clamp(56px,12vmin,92px)/-2);border-radius:50% 0 50% 50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,7vmin,54px);box-shadow:0 4px 8px rgba(0,0,0,.25)}
 #rescueHand{font-size:clamp(48px,11vmin,84px);animation:drag 1.8s infinite}
@@ -198,8 +199,6 @@ header h2{margin:0;font-size:28px;flex:1}
 .saved{font-size:clamp(38px,8vmin,64px);white-space:nowrap}
 .saved b{display:block;translate:-50% -100%;animation:saved 3s forwards}
 @keyframes saved{0%{transform:scale(0)}12%{transform:scale(1.25)}20%,85%{transform:scale(1)}30%,50%{transform:translateY(-14%)}40%,60%{transform:none}100%{transform:scale(0)}}
-#rescueNext{position:absolute;right:4%;bottom:4%;width:clamp(72px,17vmin,130px);height:clamp(72px,17vmin,130px);border-radius:50%;background:#fdd835;font-size:clamp(36px,8vmin,64px);box-shadow:0 5px 0 rgba(0,0,0,.2)}
-#rescueNext[hidden]{display:none}
 .l,.r{top:50%;translate:0 -50%}.l{left:2%}.r{right:2%}
 .u,.d{left:50%;translate:-50%}.u{top:2%}.d{bottom:2%}
 #washEnd{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:space-between;padding:0 4%;pointer-events:none}
@@ -325,8 +324,7 @@ header h2{margin:0;font-size:28px;flex:1}
 <section id="rescue" class="screen" hidden>
   <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><div id="rescueFires" role="img"></div></div>
   <div class="rescueStage" id="rescueStage"><canvas id="rescueCv"></canvas><svg id="rescueAim" aria-hidden="true"><line/><circle r="20"/></svg>
-    <div id="rescueWay" aria-hidden="true" hidden><span>🔥</span></div><div id="rescueHand" aria-hidden="true" hidden>👆</div>
-    <button class="btn" id="rescueNext" aria-label="Next city" hidden>➡️</button></div>
+    <div id="rescueWay" aria-hidden="true" hidden><span>🔥</span></div><div id="rescueHand" aria-hidden="true" hidden>👆</div></div>
 </section>
 
 <section id="piano" class="screen" hidden>

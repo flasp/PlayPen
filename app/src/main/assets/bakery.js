@@ -9,11 +9,11 @@ const ORDER=3,        // how many of its wish an animal eats
 
 /* ---------- pictures, all 100 x 100 ---------- */
 const INK='stroke="#5b3a29" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
-const el=(x,y,rx,ry,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${o}/>`,pa=(d,f='none',o='')=>`<path d="${d}" fill="${f}" ${o}/>`,re=(x,y,w,h,r,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`,no='stroke="none"';
-const shine=(x,y,rx,ry,a=-30)=>el(x,y,rx,ry,'#fff',`${no} opacity=".55" transform="rotate(${a} ${x} ${y})"`);
+const ov=(x,y,rx,ry,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${o}/>`,pa=(d,f='none',o='')=>`<path d="${d}" fill="${f}" ${o}/>`,re=(x,y,w,h,r,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`,no='stroke="none"';
+const shine=(x,y,rx,ry,a=-30)=>ov(x,y,rx,ry,'#fff',`${no} opacity=".55" transform="rotate(${a} ${x} ${y})"`);
 const berry=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${pa('M0 34C-34 14-34-18-14-20Q0-22 0-16Q0-22 14-20C34-18 34 14 0 34Z','#f0384f')}${pa('M-10-4v3M8-6v3M0 6v3M-12 10v2M12 9v2M-1 20v2','none','stroke="#ffe082"')}${pa('M0-16L-16-24L-6-26L0-34L6-26L16-24Z','#5cb85c')}</g>`;
 const apple=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${pa('M0-16C-10-26-34-22-32 4C-30 28-12 36 0 29C12 36 30 28 32 4C34-22 10-26 0-16Z','#e8413c')}${pa('M0-16Q0-28 6-34')}${pa('M5-24Q12-38 26-32Q20-20 5-24Z','#6cc04a')}${shine(-16,-4,5,9,20)}</g>`;
-const ear=(x,y,a,s=1)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${pa('M0 40V-4')}${[0,1,2].map(i=>el(-8,12-i*13,6,10,'#ffc83d',`transform="rotate(-32 -8 ${12-i*13})"`)+el(8,12-i*13,6,10,'#ffb21f',`transform="rotate(32 8 ${12-i*13})"`)).join('')}${el(0,-28,6,11,'#ffd75e')}</g>`;
+const ear=(x,y,a,s=1)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${pa('M0 40V-4')}${[0,1,2].map(i=>ov(-8,12-i*13,6,10,'#ffc83d',`transform="rotate(-32 -8 ${12-i*13})"`)+ov(8,12-i*13,6,10,'#ffb21f',`transform="rotate(32 8 ${12-i*13})"`)).join('')}${ov(0,-28,6,11,'#ffd75e')}</g>`;
 const splat='M20 62Q8 50 20 40Q18 24 36 26Q46 12 60 24Q78 18 80 36Q94 46 82 60Q84 78 66 76Q52 88 40 78Q20 82 20 62Z';
 const THINGS={
   wheat:ear(34,54,-16,.95)+ear(66,54,16,.95)+ear(50,50,0,1.05)+pa('M36 76Q50 84 64 76','none','stroke="#e8413c" stroke-width="7"'),
@@ -29,43 +29,43 @@ const THINGS={
   cake:pa('M16 48H84V84Q84 90 78 90H22Q16 90 16 84Z','#ffd9a0')+pa('M16 66H84','none','stroke="#ff8fab" stroke-width="7"')+pa('M16 66M12 50Q12 34 28 34H72Q88 34 88 50Q88 60 80 60Q74 60 72 54Q68 66 60 62Q56 54 50 56Q44 68 36 62Q32 54 28 56Q22 62 16 58Q12 56 12 50Z','#fff')+berry(50,22,.6),
   pie:pa('M12 56H88L78 84Q76 88 70 88H30Q24 88 22 84Z','#b9d3e6')+pa('M8 56Q10 26 50 26Q90 26 92 56Q86 64 78 58Q70 66 62 58Q56 66 50 58Q42 66 36 58Q30 66 22 58Q14 64 8 56Z','#eda84f')+pa('M34 40Q38 46 34 52M50 36Q54 43 50 50M66 40Q70 46 66 52','none','stroke="#a85f1f"')+apple(50,16,.3),
   toast:pa('M16 36Q10 14 34 14H66Q90 14 84 36Q80 42 80 48V80Q80 88 72 88H28Q20 88 20 80V48Q20 42 16 36Z','#d98f3f')+pa('M24 36Q20 22 36 22H64Q80 22 76 36Q72 42 72 50V74Q72 80 66 80H34Q28 80 28 74V50Q28 42 24 36Z','#ffe3ae',no)+pa('M32 40Q32 28 48 32Q66 26 68 40Q64 52 66 62Q62 74 52 68Q38 76 34 62Q38 50 32 40Z','#ef3b59',no)+shine(44,42,7,4),
-  pancake:el(50,82,42,9,'#d5e6f5')+[72,60,48].map(y=>pa(`M16 ${y}Q16 ${y+13} 50 ${y+13}Q84 ${y+13} 84 ${y}Z`,'#c97f35')+el(50,y,34,11,'#f5bd6b')).join('')+pa('M30 44Q50 34 70 44Q74 56 66 58Q62 48 56 52Q54 66 48 64Q46 50 36 54Q26 56 30 44Z','#a8561c',no)+re(42,30,18,13,3,'#ffe169'),
+  pancake:ov(50,82,42,9,'#d5e6f5')+[72,60,48].map(y=>pa(`M16 ${y}Q16 ${y+13} 50 ${y+13}Q84 ${y+13} 84 ${y}Z`,'#c97f35')+ov(50,y,34,11,'#f5bd6b')).join('')+pa('M30 44Q50 34 70 44Q74 56 66 58Q62 48 56 52Q54 66 48 64Q46 50 36 54Q26 56 30 44Z','#a8561c',no)+re(42,30,18,13,3,'#ffe169'),
   shake:pa('M58 26L66 4H78','none','stroke="#42a5f5" stroke-width="6"')+pa('M24 34H76L68 86Q67 92 60 92H40Q33 92 32 86Z','#ff9db8')+pa('M18 36Q14 22 30 24Q34 10 50 14Q66 10 70 24Q86 22 82 36Q66 44 50 38Q34 44 18 36Z','#fff')+berry(42,14,.45)+shine(38,60,4,13,6)
 };
 const box=(c,d,hat)=>hat+re(22,86,14,10,4,'#6b7a90')+re(64,86,14,10,4,'#6b7a90')+re(12,40,76,50,15,c)+pa('M14 76H86Q86 88 74 88H26Q14 88 14 76Z',d,no)+re(12,40,76,50,15,'none')+shine(27,49,8,3.5,0);
 const FARM={
-  wheat:el(50,84,44,12,'#b9824a')+[[18,64,-10],[82,64,10],[34,56,-5],[66,56,5],[50,50,0]].map(([x,y,a])=>ear(x,y,a,1)).join(''),
-  milk:pa('M20 30Q4 26 6 40Q14 50 26 42M80 30Q96 26 94 40Q86 50 74 42','#f7b6c2')+pa('M32 22Q22 16 26 6Q38 8 40 20M68 22Q78 16 74 6Q62 8 60 20','#ffe9b8')+pa('M22 44Q22 16 50 16Q78 16 78 44L80 66Q80 94 50 94Q20 94 20 66Z','#fff')+pa('M24 38Q24 20 42 18Q48 34 38 46Q28 50 24 38Z','#5a5560',no)+pa('M22 44Q22 16 50 16Q78 16 78 44L80 66Q80 94 50 94Q20 94 20 66Z')+el(50,74,28,18,'#ffc2cf')+el(40,72,3,4.5,'#5b3a29',no)+el(60,72,3,4.5,'#5b3a29',no)+pa('M42 82Q50 88 58 82')+el(37,46,4.5,5.5,'#33231b',no)+el(63,46,4.5,5.5,'#33231b',no)+el(38.5,44,1.6,2,'#fff',no)+el(64.5,44,1.6,2,'#fff',no),
+  wheat:ov(50,84,44,12,'#b9824a')+[[18,64,-10],[82,64,10],[34,56,-5],[66,56,5],[50,50,0]].map(([x,y,a])=>ear(x,y,a,1)).join(''),
+  milk:pa('M20 30Q4 26 6 40Q14 50 26 42M80 30Q96 26 94 40Q86 50 74 42','#f7b6c2')+pa('M32 22Q22 16 26 6Q38 8 40 20M68 22Q78 16 74 6Q62 8 60 20','#ffe9b8')+pa('M22 44Q22 16 50 16Q78 16 78 44L80 66Q80 94 50 94Q20 94 20 66Z','#fff')+pa('M24 38Q24 20 42 18Q48 34 38 46Q28 50 24 38Z','#5a5560',no)+pa('M22 44Q22 16 50 16Q78 16 78 44L80 66Q80 94 50 94Q20 94 20 66Z')+ov(50,74,28,18,'#ffc2cf')+ov(40,72,3,4.5,'#5b3a29',no)+ov(60,72,3,4.5,'#5b3a29',no)+pa('M42 82Q50 88 58 82')+ov(37,46,4.5,5.5,'#33231b',no)+ov(63,46,4.5,5.5,'#33231b',no)+ov(38.5,44,1.6,2,'#fff',no)+ov(64.5,44,1.6,2,'#fff',no),
   apple:pa('M42 60L38 94H62L58 60Z','#a8693a')+pa('M50 6Q70 2 76 18Q96 24 90 44Q92 66 68 64Q50 74 32 64Q8 66 10 44Q4 24 24 18Q30 2 50 6Z','#74c365')+shine(34,20,10,5)+apple(30,42,.36)+apple(68,36,.36)+apple(50,54,.36)+apple(50,24,.32),
-  strawberry:el(50,86,42,10,'#b9824a')+pa('M50 14Q66 6 74 22Q94 24 90 46Q98 66 78 74Q50 90 22 74Q2 66 10 46Q6 24 26 22Q34 6 50 14Z','#5fb45a')+berry(30,38,.46)+berry(66,34,.46)+berry(48,60,.5)+berry(76,60,.42)+berry(20,62,.4),
-  egg:pa('M44 20Q40 8 48 8Q50 2 56 8Q64 6 62 20Z','#ef4b4b')+pa('M12 58Q6 40 18 36Q24 48 34 42Q36 16 54 16Q74 16 74 40Q92 48 86 68Q80 86 50 86Q18 86 12 58Z','#fff8ec')+pa('M30 58Q44 50 54 60Q52 74 38 74Q30 70 30 58Z','#ffe0b0')+pa('M74 34L90 40L74 46Z','#ffab2e')+el(63,34,4.5,5.5,'#33231b',no)+el(64.5,32,1.6,2,'#fff',no)+pa('M8 82H92L84 96H16Z','#e2b25c')+pa('M18 88H82','none','stroke-dasharray="6 6"')
+  strawberry:ov(50,86,42,10,'#b9824a')+pa('M50 14Q66 6 74 22Q94 24 90 46Q98 66 78 74Q50 90 22 74Q2 66 10 46Q6 24 26 22Q34 6 50 14Z','#5fb45a')+berry(30,38,.46)+berry(66,34,.46)+berry(48,60,.5)+berry(76,60,.42)+berry(20,62,.4),
+  egg:pa('M44 20Q40 8 48 8Q50 2 56 8Q64 6 62 20Z','#ef4b4b')+pa('M12 58Q6 40 18 36Q24 48 34 42Q36 16 54 16Q74 16 74 40Q92 48 86 68Q80 86 50 86Q18 86 12 58Z','#fff8ec')+pa('M30 58Q44 50 54 60Q52 74 38 74Q30 70 30 58Z','#ffe0b0')+pa('M74 34L90 40L74 46Z','#ffab2e')+ov(63,34,4.5,5.5,'#33231b',no)+ov(64.5,32,1.6,2,'#fff',no)+pa('M8 82H92L84 96H16Z','#e2b25c')+pa('M18 88H82','none','stroke-dasharray="6 6"')
 };
-const SAILS=[0,90,180,270].map(a=>`<g transform="rotate(${a} 50 50)">${re(47,8,6,42,2,'#a8693a')}${re(53,10,14,28,3,'#fff')}</g>`).join('')+el(50,50,6,6,'#ffc83d');
+const SAILS=[0,90,180,270].map(a=>`<g transform="rotate(${a} 50 50)">${re(47,8,6,42,2,'#a8693a')}${re(53,10,14,28,3,'#fff')}</g>`).join('')+ov(50,50,6,6,'#ffc83d');
 const MACHINES={
   mill:{in:['wheat'],out:'flour',pic:box('#fff3dc','#ecd3a4',pa('M24 42L30 24H70L76 42Z','#fff3dc')+pa('M22 26L50 2L78 26Z','#ef6a5a'))},
   oven:{in:['flour'],out:'bread',pic:box('#f0805e','#d9603f',re(62,4,14,24,3,'#d9603f')+pa('M16 46Q16 16 50 16Q84 16 84 46Z','#f0805e')+pa('M36 40Q36 26 50 26Q64 26 64 40Z','#5b3a29')+pa('M42 40Q42 32 50 30Q58 34 58 40Z','#ffb938',no))},
   churn:{in:['milk'],out:'butter',pic:box('#7fc4f2','#58a6dc',re(47,2,6,30,2,'#a8693a')+re(36,2,28,7,3,'#c98a4f')+pa('M28 42L34 20H66L72 42Z','#c98a4f')+pa('M32 30H68','none','stroke="#8d8d9b" stroke-width="5"'))},
   press:{in:['apple'],out:'juice',pic:box('#8fd16f','#6bb34c',pa('M24 14H76L66 42H34Z','#eaf6ff')+apple(41,20,.3)+apple(58,21,.3)+pa('M50 30V4M34 5H66','none','stroke-width="6"'))},
-  pot:{in:['strawberry'],out:'jam',pic:box('#ff7f98','#e85a78',pa('M20 42Q20 20 50 20Q80 20 80 42Z','#ffd1da')+el(50,16,7,6,'#ffc83d'))},
+  pot:{in:['strawberry'],out:'jam',pic:box('#ff7f98','#e85a78',pa('M20 42Q20 20 50 20Q80 20 80 42Z','#ffd1da')+ov(50,16,7,6,'#ffc83d'))},
   mixer:{in:['flour','milk'],out:'cake',pic:box('#c39bec','#a377d6',pa('M18 24H82Q80 42 66 42H34Q20 42 18 24Z','#eef3fa')+pa('M22 24Q34 12 46 20Q60 8 78 24Z','#fff')+pa('M62 20L74 2','none','stroke="#6b7a90" stroke-width="6"'))},
   piemaker:{in:['flour','apple'],out:'pie',pic:box('#ffb74d','#ef9a2a',re(20,18,60,18,9,'#e0a262')+re(6,23,15,8,4,'#c98a4f')+re(79,23,15,8,4,'#c98a4f')+shine(38,23,10,2.5,0))},
   toaster:{in:['bread','jam'],out:'toast',pic:box('#5fd0c5','#3cb0a5',pa('M26 42V20Q22 8 34 8H42Q54 8 48 20V42ZM54 42V24Q50 12 62 12H70Q82 12 76 24V42Z','#e8b066'))},
-  pan:{in:['egg','milk'],out:'pancake',pic:box('#8ea2c9','#6c82ad',re(72,24,26,7,3,'#5b4a45')+pa('M14 24H78Q76 42 62 42H30Q16 42 14 24Z','#6f6a75')+el(46,24,32,8,'#f5bd6b'))},
+  pan:{in:['egg','milk'],out:'pancake',pic:box('#8ea2c9','#6c82ad',re(72,24,26,7,3,'#5b4a45')+pa('M14 24H78Q76 42 62 42H30Q16 42 14 24Z','#6f6a75')+ov(46,24,32,8,'#f5bd6b'))},
   blender:{in:['strawberry','milk'],out:'shake',pic:box('#ff9ecb','#ec74ad',pa('M28 10H72L68 42H32Z','#eaf6ff')+pa('M30 22H70L68 42H32Z','#ff9db8',no)+pa('M28 10H72L68 42H32Z')+re(24,3,52,9,4,'#6b7a90'))}
 };
-const beast=(ears,c,more='',belly='#fff')=>ears+pa('M20 99Q20 74 50 74Q80 74 80 99Z',c)+el(50,96,15,14,belly,no)+el(50,50,34,31,c)+more;
-const cheeks=el(26,60,5,4,'#ff9d9d',no)+el(74,60,5,4,'#ff9d9d',no);
+const beast=(ears,c,more='',belly='#fff')=>ears+pa('M20 99Q20 74 50 74Q80 74 80 99Z',c)+ov(50,96,15,14,belly,no)+ov(50,50,34,31,c)+more;
+const cheeks=ov(26,60,5,4,'#ff9d9d',no)+ov(74,60,5,4,'#ff9d9d',no);
 const ANIMALS={
   bunny:beast(pa('M34 28Q18-6 32 0Q46 6 44 26ZM66 28Q82-6 68 0Q54 6 56 26Z','#f4eef8'),'#f4eef8',cheeks),
-  bear:beast(el(24,24,12,12,'#c08552')+el(76,24,12,12,'#c08552')+el(24,24,5,5,'#f2cfa5',no)+el(76,24,5,5,'#f2cfa5',no),'#c08552',el(50,61,16,12,'#f2cfa5',no),'#f2cfa5'),
+  bear:beast(ov(24,24,12,12,'#c08552')+ov(76,24,12,12,'#c08552')+ov(24,24,5,5,'#f2cfa5',no)+ov(76,24,5,5,'#f2cfa5',no),'#c08552',ov(50,61,16,12,'#f2cfa5',no),'#f2cfa5'),
   cat:beast(pa('M20 40L20 8L44 24ZM80 40L80 8L56 24Z','#ffab5e'),'#ffab5e',pa('M50 20V28M40 21L42 28M60 21L58 28M18 54L4 50M18 60L4 62M82 54L96 50M82 60L96 62')),
   pig:beast(pa('M22 34L14 12L40 22ZM78 34L86 12L60 22Z','#ff9fb4'),'#ffb3c4',cheeks,'#ffd9e1'),
-  frog:beast(el(30,22,13,13,'#7ccf6b')+el(70,22,13,13,'#7ccf6b'),'#7ccf6b',cheeks,'#e6f8c8'),
-  fox:beast(pa('M20 40L16 6L44 24ZM80 40L84 6L56 24Z','#f4743b'),'#f4743b',pa('M17 54Q32 48 50 62Q68 48 83 54Q80 80 50 81Q20 80 17 54Z','#fff',no)+el(50,50,34,31,'none')),
+  frog:beast(ov(30,22,13,13,'#7ccf6b')+ov(70,22,13,13,'#7ccf6b'),'#7ccf6b',cheeks,'#e6f8c8'),
+  fox:beast(pa('M20 40L16 6L44 24ZM80 40L84 6L56 24Z','#f4743b'),'#f4743b',pa('M17 54Q32 48 50 62Q68 48 83 54Q80 80 50 81Q20 80 17 54Z','#fff',no)+ov(50,50,34,31,'none')),
   chick:beast(pa('M42 22Q36 6 46 10Q50 0 54 10Q64 6 58 22Z','#ffd84d'),'#ffe169',cheeks,'#fff3c0')
 };
 const FACES3={   // drawn over the machines and the animals, around 50, 50
-  ok:el(34,42,4.5,6,'#33231b',no)+el(66,42,4.5,6,'#33231b',no)+el(35.5,40,1.7,2.2,'#fff',no)+el(67.5,40,1.7,2.2,'#fff',no)+pa('M42 54Q50 62 58 54'),
+  ok:ov(34,42,4.5,6,'#33231b',no)+ov(66,42,4.5,6,'#33231b',no)+ov(35.5,40,1.7,2.2,'#fff',no)+ov(67.5,40,1.7,2.2,'#fff',no)+pa('M42 54Q50 62 58 54'),
   happy:pa('M27 44Q34 34 41 44M59 44Q66 34 73 44')+pa('M38 51H62Q61 67 50 67Q39 67 38 51Z','#a02c3c')+pa('M43 63Q50 57 57 63Q50 69 43 63Z','#ff8a9b',no),
   yuck:pa('M27 36L39 42L27 48M73 36L61 42L73 48')+pa('M34 57Q40 51 45 57Q50 62 55 57Q60 51 66 57')+pa('M47 59H61V67Q61 74 54 74Q47 74 47 67Z','#ff7f98')
 };
@@ -98,7 +98,7 @@ const BAKES=[
 ];
 const baked=l=>!!store.get('bake:'+l.n);
 const bakeCard=l=>{const who=l.at.filter(a=>a[3]),w=who.length===1?74:50,put=(s,x,y,z)=>`<g transform="translate(${x} ${y}) scale(${z})">${s}</g>`;   // the animals and what they wish for
-  return`<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="${['#ffe3ec','#e2f4d8','#ddeefc','#fff0c9'][BAKES.indexOf(l)%4]}"/><g ${INK}>${who.map((a,i)=>{const x=80*i+(who.length===1?8:4),y=who.length===1?26:50;return put(ANIMALS[a[0]]+put(FACES3.happy,0,0,1),x,y,w/100)+(who.length===1?el(116,44,36,34,'#fff')+el(79,62,4,3.5,'#fff'):el(x+48,28,25,24,'#fff')+el(x+27,46,3,2.5,'#fff'))+(who.length===1?put(THINGS[a[3]],92,20,.48):put(THINGS[a[3]],x+31,11,.34))}).join('')}</g></svg>`};
+  return`<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="${['#ffe3ec','#e2f4d8','#ddeefc','#fff0c9'][BAKES.indexOf(l)%4]}"/><g ${INK}>${who.map((a,i)=>{const x=who.length===1?8:80*i+18,y=who.length===1?26:50;return put(ANIMALS[a[0]]+put(FACES3.happy,0,0,1),x,y,w/100)+(who.length===1?ov(116,44,36,34,'#fff')+ov(79,62,4,3.5,'#fff'):ov(x+36,27,24,23,'#fff'))+(who.length===1?put(THINGS[a[3]],92,20,.48):put(THINGS[a[3]],x+19,10,.34))}).join('')}</g></svg>`};
 
 /* ---------- the factory ---------- */
 const bakeCv=$('#bakeCv');
@@ -121,7 +121,7 @@ function bakeStep(dt){
     if(n.k==='farm')for(const b of outOf(n)){if(free(b,EVERY))b.things.push(0)}
     if(n.k!=='make')continue;
     if(!n.busy&&!n.ready&&n.in.every(t=>n.have[t]>0)){n.in.forEach(t=>n.have[t]--);n.busy=WORK}
-    if(n.busy){n.busy=Math.max(0,n.busy-dt);if(!n.busy){n.ready=true;feel(n,'happy',.6);puff(n.x,n.y-B.s*.5,8,'#ffffff');if(loud())playNote(79)}}
+    if(n.busy){n.busy=Math.max(0,n.busy-dt);if(!n.busy){n.ready=true;feel(n,'happy',.6);steam(n.x,n.y-B.s*.5,8,'#ffffff');if(loud())playNote(79)}}
     if(n.ready){const o=outOf(n);for(let i=0;i<o.length;i++){const b=o[(n.next+i)%o.length];if(free(b,GAP)){b.things.push(0);n.next=(n.next+i+1)%o.length;n.ready=false;break}}}   // shares between its belts
   }
   for(const b of[...B.belts]){
@@ -132,7 +132,7 @@ function bakeStep(dt){
     if(!likes){b.bad=true;feel(n,'yuck',1.3);if(loud())tune(50,46);continue}
     b.things.shift();
     if(n.k==='make'){n.have[t]=(n.have[t]||0)+1;n.hop=B.t;continue}
-    feel(n,'happy');if(n.got<ORDER){n.got++;puff(n.x,n.y-B.s*.1,6,'#ff7f98');if(loud())tune(67+n.got*2,72+n.got*2);if(B.nodes.every(n=>n.k!=='eat'||n.got>=ORDER))winBake()}
+    feel(n,'happy');if(n.got<ORDER){n.got++;steam(n.x,n.y-B.s*.1,6,'#ff7f98');if(loud())tune(67+n.got*2,72+n.got*2);if(B.nodes.every(n=>n.k!=='eat'||n.got>=ORDER))winBake()}
   }
   if(B.hint){B.hint.at+=dt;if(B.hint.at>HINT+(B.hint.soon||0)){B.hint=B.hint.soon&&!B.belts.length?{at:0,soon:.8}:null}}
   B.bits=B.bits.filter(p=>{p.life-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life>0});
@@ -141,7 +141,7 @@ function winBake(){
   const B=bake;B.won=B.t;B.drag=B.hint=null;store.set('bake:'+BAKES[B.i].n,true);tune(60,64,67,72,76);
   for(let i=0;i<130;i++)B.bits.push({x:rnd(0,B.w),y:rnd(-B.h*.5,0),vx:rnd(-20,20),vy:rnd(40,160),g:90,life:rnd(2,3.6),r:rnd(.03,.07)*B.s,c:COLORS[i%11]});
 }
-function puff(x,y,n,c){for(let i=0;i<n;i++){const a=i/n*6.28,v=bake.s*rnd(.3,.7);bake.bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:0,life:rnd(.3,.6),r:rnd(.05,.1)*bake.s,c})}}
+function steam(x,y,n,c){for(let i=0;i<n;i++){const a=i/n*6.28,v=bake.s*rnd(.3,.7);bake.bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:0,life:rnd(.3,.6),r:rnd(.05,.1)*bake.s,c})}}
 
 /* ---------- belts ---------- */
 const spot=(b,d)=>{const i=Math.max(0,Math.min(b.pts.length-1.001,d/b.len*(b.pts.length-1))),j=Math.floor(i),f=i-j,p=b.pts[j],q=b.pts[j+1];return[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,Math.atan2(q[1]-p[1],q[0]-p[0])]};
@@ -164,7 +164,7 @@ function addBelt(a,b,px){
   const{w,h,up}=bake,belt={a,b,things:[],bad:false,line:px.map(([x,y])=>up?[y/h,x/w]:[x/w,y/h])};
   bake.belts=bake.belts.filter(o=>o.a!==a||o.b!==b);bake.belts.push(belt);layBelt(belt);feel(b,'happy',.4);a.hop=bake.t;if(loud())playNote(72);return belt;
 }
-function dropBelt(b){bake.belts=bake.belts.filter(o=>o!==b);for(let d=.6;d<b.len-.3;d+=.45){const[x,y]=spot(b,d);puff(x,y,3,'#b8c2d6')}}
+function dropBelt(b){bake.belts=bake.belts.filter(o=>o!==b);for(let d=.6;d<b.len-.3;d+=.45){const[x,y]=spot(b,d);steam(x,y,3,'#b8c2d6')}}
 const nodeAt=(x,y,r=.8)=>bake.nodes.map(n=>[Math.hypot(x-n.x,y-n.y)/bake.s,n]).sort((a,b)=>a[0]-b[0]).find(a=>a[0]<r)?.[1];
 const beltAt=(x,y)=>{let best=.38,hit=null;for(const b of bake.belts)for(const p of b.pts){const d=Math.hypot(p[0]-x,p[1]-y)/bake.s;if(d<best){best=d;hit=b}}return hit};
 const inBake=e=>{const r=bakeCv.getBoundingClientRect();return[Math.max(0,Math.min(r.width,e.clientX-r.left)),Math.max(0,Math.min(r.height,e.clientY-r.top))]};
@@ -176,7 +176,7 @@ bakeCv.addEventListener('pointerup',e=>{
   const d=bake?.drag;if(d?.id!==e.pointerId)return;bake.drag=null;const p=inBake(e),moved=Math.max(...d.px.map(q=>Math.hypot(q[0]-d.px[0][0],q[1]-d.px[0][1])));
   if(d.belt){if(moved<bake.s*.35){dropBelt(d.belt);playNote(55)}return}
   if(!d.from)return;const to=nodeAt(...p,1);
-  if(!to||!addBelt(d.from,to,d.px)){if(moved>bake.s*.5)puff(...p,6,'#b8c2d6')}});
+  if(!to||!addBelt(d.from,to,d.px)){if(moved>bake.s*.5)steam(...p,6,'#b8c2d6')}});
 bakeCv.addEventListener('pointercancel',e=>{if(bake?.drag?.id===e.pointerId)bake.drag=null});
 
 const HINT=3.4;
@@ -193,7 +193,7 @@ $('#bakeNext').onclick=()=>openBake((bake.i+1)%BAKES.length);
 function sizeBake(){
   const st=$('#bakeStage'),w=st.clientWidth,h=st.clientHeight,up=h>w,long=up?h:w,wide=up?w:h,s=Math.min(wide/4.5,long/(up?8.6:8),190),r=Math.min(2,devicePixelRatio||1),B=bake;
   Object.assign(B,{w,h,s,up,r,drag:null});bakeCv.width=w*r;bakeCv.height=h*r;
-  for(const n of B.nodes){const a=s*.86+n.u*(long-s*1.72),c=s*.76+n.v*(wide-s*1.52);n.x=up?c:a;n.y=(up?a:c)+(n.k==='eat'?s*.27:-s*.2)}   // the middle of the body: a sign hangs below, a wish floats above
+  for(const n of B.nodes){const a=s*.86+n.u*(long-s*1.72),c=s*.76+n.v*(wide-s*1.52);n.x=up?c:a;n.y=(up?a:c)+(n.k==='eat'?s*.2:-s*.2)}   // the middle of the body: a sign hangs below, a wish floats above
   B.belts.forEach(layBelt);
   const c=B.ground=document.createElement('canvas');c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);if(up)g.transform(0,1,1,0,0,0);
   g.fillStyle='#fff3dd';g.fillRect(0,0,long,wide);const q=s*.8;g.fillStyle='#ffeac6';for(let i=0;i*q<long;i++)for(let j=i%2;j*q<wide;j+=2)g.fillRect(i*q,j*q,q,q);
@@ -239,7 +239,7 @@ function drawNode(g,n,lit){
     if(n.ready)stamp(g,n.out,n.x,n.y-s*(.5+Math.abs(Math.sin(t*4))*.12),s*.5);   // finished, and waiting for a belt
     return;
   }
-  const by=n.y-s*.72;pill(g,n.x,by,s*1.16,s*.52,s*.2);stamp(g,n.in[0],n.x-s*.28,by,s*.44);
+  const by=n.y-s*.68;pill(g,n.x,by,s*1.16,s*.52,s*.2);stamp(g,n.in[0],n.x-s*.28,by,s*.44);
   for(let i=0;i<ORDER;i++){g.beginPath();g.arc(n.x+s*(.08+i*.18),by,s*.07,0,7);g.fillStyle=i<n.got?'#43a047':'#e3e3e3';g.fill()}
 }
 let bakeLast=0,bakeRaf=0;

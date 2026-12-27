@@ -74,7 +74,7 @@ function build(k,c=0){
 }
 function setupTown(){
   if(tg)return;
-  const r=new THREE.WebGLRenderer({canvas:townCv,antialias:true,alpha:true});r.toneMapping=THREE.NeutralToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
+  const r=new THREE.WebGLRenderer({canvas:townCv,antialias:true,alpha:true});r.toneMapping=THREE.NeutralToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,1,200);
   const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;scene.environmentIntensity=.7;
   const sun=new THREE.DirectionalLight('#fff0d6',2.3);sun.position.set(-5,11,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=4;sun.shadow.normalBias=.03;
@@ -217,11 +217,11 @@ function fly(text,x,y,cls=''){const e=document.createElement('span');e.className
 function puffs(i,text=THINGS[i.k].say){const[X,Z]=spot(i.x,i.y);for(let k=0;k<3;k++)later(k*.16,()=>{const[x,y]=onScreen(X+rnd(-.3,.3),THINGS[i.k].tall,Z),e=fly(text,x,y);e.animate([{translate:'0 0',scale:.4,opacity:1},{translate:`${rnd(-30,30)}px -${rnd(60,110)}px`,scale:1.3,opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>e.remove()})}
 
 /* ---------- moving pictures ---------- */
-let townLast=0,townRaf=0;
+let townLast=0,townRaf=0,townTick=0;   // the shadows are drawn anew every third time only: half the work in a big town
 function townLoop(now){
   if(cur!=='town'){townRaf=0;return}
   townRaf=requestAnimationFrame(townLoop);if(now-townLast<30)return;   // 30 pictures a second is enough, and saves the battery
-  stepTown(Math.min(.08,(now-townLast)/1000),now/1000);townLast=now;tg.r.render(tg.scene,tg.cam);
+  stepTown(Math.min(.08,(now-townLast)/1000),now/1000);townLast=now;tg.r.shadowMap.needsUpdate=!(townTick=(townTick+1)%3);tg.r.render(tg.scene,tg.cam);
 }
 function move(d,dt,speed){   // along the path; true when it has just arrived
   let go=speed*dt;while(d.path.length&&go>0){const[x,y]=d.path[0],a=x-d.at[0],b=y-d.at[1],l=Math.hypot(a,b);if(l>.01){const[p,q]=spot(...d.at),[s,t]=spot(x,y);d.face=Math.atan2(-(t-q),s-p)}
@@ -336,7 +336,7 @@ $('#townUndo').onclick=()=>{
   if(press||!town.past.length)return;const[items,homes]=JSON.parse(town.past.pop());town.items=items;
   town.res.forEach((r,n)=>{const h=homes[n];if(!thing(r.home))r.home=thing(h)&&!town.res.some(q=>q!==r&&q.home===h)?h:null;if(r.home&&r.wish?.k==='house')r.wish=null});
   $('#townUndo').disabled=!town.past.length;changed();playNote(64)};
-$('#townPhoto').onclick=()=>{townStage.animate([{filter:'brightness(2.5)'},{filter:'none'}],500);playNote(88);saveArt(c=>{const{r,scene,cam,ring}=tg;ring.visible=false;r.setPixelRatio(1);r.setSize(W,H,false);aim(townView(-1,W,H));r.render(scene,cam);const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fdcf5');g.addColorStop(1,'#4fbfe8');c.fillStyle=g;c.fillRect(0,0,W,H);c.drawImage(townCv,0,0);sizeTown()})};
+$('#townPhoto').onclick=()=>{townStage.animate([{filter:'brightness(2.5)'},{filter:'none'}],500);playNote(88);saveArt(c=>{const{r,scene,cam,ring}=tg;ring.visible=false;r.setPixelRatio(1);r.setSize(W,H,false);aim(townView(-1,W,H));r.shadowMap.needsUpdate=true;r.render(scene,cam);const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fdcf5');g.addColorStop(1,'#4fbfe8');c.fillStyle=g;c.fillRect(0,0,W,H);c.drawImage(townCv,0,0);sizeTown()})};
 function openTown(){
   try{setupTown()}catch(e){console.error(e);return toast("This screen can't show the town")}
   wakeAudio();soon=[];press=null;townStage.querySelectorAll('.fly').forEach(e=>e.remove());$('#townWishes').replaceChildren();

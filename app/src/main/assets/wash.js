@@ -16,6 +16,15 @@ const NOISE=`float hash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 o=vec2(0,1);
 return mix(mix(mix(hash(i),hash(i+o.yxx),f.x),mix(hash(i+o.xyx),hash(i+o.yyx),f.x),f.y),mix(mix(hash(i+o.xxy),hash(i+o.yxy),f.x),mix(hash(i+o.xyy),hash(i+o.yyy),f.x),f.y),f.z);}
 `;
+function makeBits(scene,N){
+  const g=new THREE.BufferGeometry(),at=(k,n)=>{const x=new THREE.BufferAttribute(new Float32Array(N*n),n);g.setAttribute(k,x);return x.array};
+  const bits={N,next:0,pos:at('position',3),col:at('tint',3),size:at('size',1),vel:new Float32Array(N*3),life:new Float32Array(N),full:new Float32Array(N),fall:new Float32Array(N),px:{value:1}};
+  bits.pts=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{px:bits.px},
+    vertexShader:'attribute vec3 tint;attribute float size;uniform float px;varying vec3 c;void main(){c=tint;vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=size*px/-q.z;if(size<=0.)gl_Position=vec4(2.,2.,2.,1.);}',
+    fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.28,.05,length(gl_PointCoord-vec2(.38,.34)))*.8),.9);}'}));
+  bits.pts.frustumCulled=false;bits.pts.renderOrder=3;scene.add(bits.pts);
+  return bits;
+}
 function setup3d(){
   if(gl)return;
   const r=new THREE.WebGLRenderer({canvas:washCv,antialias:true,alpha:true});r.toneMapping=THREE.NeutralToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
@@ -57,16 +66,17 @@ function setup3d(){
     fragmentShader:NOISE+'uniform float t,len;varying vec3 p;void main(){float s=noise(vec3(normalize(p.xy)*5.,p.z*len*2.5-t*26.));gl_FragColor=vec4(mix(vec3(.42,.8,1.),vec3(1.),s),(.2+.55*s)*(1.-smoothstep(.8,1.,p.z)));}'}));
   jet.visible=false;jet.renderOrder=2;scene.add(jet);
   // drops and confetti
-  const N=260,g=new THREE.BufferGeometry(),at=(k,n)=>{const x=new THREE.BufferAttribute(new Float32Array(N*n),n);g.setAttribute(k,x);return x.array};
-  const bits={N,next:0,pos:at('position',3),col:at('tint',3),size:at('size',1),vel:new Float32Array(N*3),life:new Float32Array(N),full:new Float32Array(N),fall:new Float32Array(N),px:{value:1}};
-  bits.pts=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{px:bits.px},
-    vertexShader:'attribute vec3 tint;attribute float size;uniform float px;varying vec3 c;void main(){c=tint;vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=size*px/-q.z;if(size<=0.)gl_Position=vec4(2.,2.,2.,1.);}',
-    fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.28,.05,length(gl_PointCoord-vec2(.38,.34)))*.8),.9);}'}));
-  bits.pts.frustumCulled=false;bits.pts.renderOrder=3;scene.add(bits.pts);
+  const bits=makeBits(scene,260);
   gl={r,scene,sun,cam,group,table,gun,sponge,cloth,jet,bits,mat};
 }
-function throwBit(p,v,size,color,life,fall){
-  const b=gl.bits,i=b.next;b.next=(i+1)%b.N;b.pos.set(p,i*3);b.vel.set(v,i*3);b.col.set(color,i*3);b.size[i]=size;b.life[i]=b.full[i]=life;b.fall[i]=fall;
+function throwBit(p,v,size,color,life,fall,b=gl.bits){
+  const i=b.next;b.next=(i+1)%b.N;b.pos.set(p,i*3);b.vel.set(v,i*3);b.col.set(color,i*3);b.size[i]=size;b.life[i]=b.full[i]=life;b.fall[i]=fall;
+}
+function moveBits(b,dt){   // true while something still flies
+  let busy=false;
+  for(let i=0;i<b.N;i++){if(b.life[i]<=0){b.size[i]=0;continue}busy=true;b.life[i]-=dt;b.vel[i*3+1]-=b.fall[i]*dt;for(let a=0;a<3;a++)b.pos[i*3+a]+=b.vel[i*3+a]*dt;if(b.life[i]<.2)b.size[i]=b.size[i]<.03?0:b.size[i]*.85}
+  for(const k of['position','tint','size'])b.pts.geometry.attributes[k].needsUpdate=true;
+  return busy;
 }
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
@@ -147,8 +157,7 @@ function washLoop(now){
   if(washGlow.on>now){washGlow.value=.5-.5*Math.cos((washGlow.on-now)/1600*Math.PI*4);busy=true}else washGlow.value=0;
   if(w.done){washMud.value=Math.max(0,1-(now-w.done)/600);busy=true;if(now-w.done>750)nextStep()}
   if(w.won){washMud.value=Math.max(0,1-(now-w.end)/700);if(now-w.end<2500)busy=true}
-  for(let i=0;i<b.N;i++){if(b.life[i]<=0){b.size[i]=0;continue}busy=true;b.life[i]-=dt;b.vel[i*3+1]-=b.fall[i]*dt;for(let a=0;a<3;a++)b.pos[i*3+a]+=b.vel[i*3+a]*dt;if(b.life[i]<.2)b.size[i]=b.size[i]<.03?0:b.size[i]*.85}
-  for(const k of['position','tint','size'])b.pts.geometry.attributes[k].needsUpdate=true;
+  if(moveBits(b,dt))busy=true;
   hiss([...washPtrs.values()].some(p=>p.hit)&&w.steps[w.t.step].tool);paintWash();if(busy)wakeWash();
 }
 function wakeWash(){if(!washRaf){if(performance.now()-washLast>100)washLast=performance.now();washRaf=requestAnimationFrame(washLoop)}}   // rests when nothing moves, to save the battery

@@ -44,7 +44,15 @@ window.T={
     for(const[k,v]of[['1,0','1,0'],['-1,0','-1,0'],['0,1','0,1'],['0,-1','0,-1']])if(turn(k)!==v)T.fail('arrow '+k+' turns the wrong way');
     let left=wash.t.left,yaw=wash.yaw;at('pointerdown',5,h*.75);at('pointermove',60,h*.75);at('pointerup',60,h*.75);if(wash.yaw<=yaw||wash.t.left!==left)T.fail('a finger beside the toy must only turn it');
     let sides=0;while(!wash.won&&sides<max){$('#washHint').click();settle();sides++;const u=Math.min(w,h)/28;for(let x=u;x<w&&!wash.won&&!wash.done;x+=u)for(let y=u;y<h&&!wash.won&&!wash.done;y+=u)if(pick(x,y,.05)){at('pointerdown',x,y);at('pointerup',x,y)}}
-    settle();gl.r.render=draw;window.requestAnimationFrame=raf;washRaf=0;washLast=performance.now();wakeWash();return[wash.won,wash.steps.length,sides,Math.round(washed(wash.t)*100)]}
+    settle();gl.r.render=draw;window.requestAnimationFrame=raf;washRaf=0;washLast=performance.now();wakeWash();return[wash.won,wash.steps.length,sides,Math.round(washed(wash.t)*100)]},
+  // drives like a small child: the finger always points straight at the nearest fire, whatever is in between; stops at `left` fires. Returns the seconds it took
+  rescue(left){const at=(t,x,y)=>{const r=cityCv.getBoundingClientRect();cityCv.dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:x+r.left,clientY:y+r.top,bubbles:true}))},w=cityStage.clientWidth,h=cityStage.clientHeight,todo=()=>city.fires.filter(f=>!f.out).length;
+    const raf=requestAnimationFrame;cancelAnimationFrame(cityRaf);cityRaf=0;window.requestAnimationFrame=()=>1;let t=0,down=false,x=city.x,z=city.z;const step=()=>{stepCity(.04);t+=.04;town.cam.position.set(city.x,Math.sin(TILT)*town.far,city.z+Math.cos(TILT)*town.far);town.cam.updateMatrixWorld()};
+    step();for(let i=0;i<30;i++)step();if(city.x!==x||city.z!==z)T.fail('the truck drives without a finger');
+    while(todo()>left&&t<400){const f=nearest(),near=gap(f.b,city.x,city.z)<REACH-.5;if(near){if(down)at('pointerup',0,0);down=false}
+      else{const[a,b]=onScreen(city.x,.8,city.z),d=Math.hypot(f.b.x-city.x,f.b.z-city.z),[u,v]=onScreen(city.x+(f.b.x-city.x)/d*7,.8,city.z+(f.b.z-city.z)/d*7);if(!down)at('pointerdown',a,b);down=true;at('pointermove',Math.max(5,Math.min(w-5,u)),Math.max(5,Math.min(h-5,v)))}
+      step();const q=touching(city.x,city.z);if(q&&q[2]<BODY-.01||Math.abs(city.x)>city.half[0]||Math.abs(city.z)>city.half[1])T.fail('the truck left the road')}
+    if(down)at('pointerup',0,0);window.requestAnimationFrame=raf;cityLast=performance.now();cityRaf=raf(cityLoop);if(todo()>left)T.fail('mission '+city.m+' cannot be finished');return Math.round(t)}
 }"""
 with sync_playwright() as p:
     b = p.chromium.launch(); errs = []
@@ -81,6 +89,12 @@ with sync_playwright() as p:
                 pg.evaluate('T.wash(5)'); step = pg.evaluate('wash.t.step'); assert step > 0; pg.evaluate('(()=>{delete toys[0];openWash(0)})()'); assert pg.evaluate('wash.t.step') == step, 'washing step lost'
             res = pg.evaluate('T.wash(40)'); assert res[0] and res[1] == 4, ('toy cannot be washed clean', k, res); pg.wait_for_function('!washRaf', timeout=60000); shot(f'toys-{k}-done'); assert fits('#washEnd .btn'); pg.evaluate('goBack()')
         assert pg.locator('.got').count() == toys; pg.locator('#pickGrid .card').nth(0).click(); assert not pg.evaluate('wash.won') and pg.evaluate('wash.t.left>0'), 'a finished toy can be washed again'; pg.evaluate('goBack()'); pg.click('#picker [data-go=home]')
+        # the firetruck: missions 1 to 8 can be finished, fires that are out stay out, and the next city comes
+        pg.click('[data-go=rescue]'); pg.wait_for_timeout(500); assert fits('#rescue .btn:not(#rescueNext)'); assert pg.evaluate('T.rescue(city.fires.length-1)') < 60; pg.evaluate('goBack()'); pg.locator('#home').wait_for()
+        pg.click('[data-go=rescue]'); assert pg.locator('#rescueFires .ok').count() == 1, 'a fire came back'; times = []
+        for m in range(1, 9):
+            assert pg.evaluate('city.m') == m; assert pg.evaluate("(()=>{const r=$('#rescueFires').lastChild.getBoundingClientRect();return r.right<=innerWidth&&r.bottom<=innerHeight})()"), 'fires off screen'; pg.wait_for_timeout(300); shot(f'rescue-{m}'); times.append(pg.evaluate('T.rescue(0)')); pg.wait_for_timeout(500); shot(f'rescue-{m}-done'); assert fits('#rescueNext'); pg.click('#rescueNext')
+        print(size, 'rescue seconds', times); pg.click('#rescue [data-go=home]')
         # picking a color shows nothing; the hint puts dots on its areas until another color is picked
         pg.click('[data-go=numbers]'); pg.locator('#pickGrid .card').nth(9).click(); dots = lambda: pg.locator('#numSvg [data-i][fill="url(#dots)"]').count()
         pg.evaluate('num.done.clear();drawNum()'); pg.click('#numSw [data-n="2"]'); assert dots() == 0; pg.click('#numHint'); assert dots() == pg.evaluate('num.p.r.filter(r=>r[0]===2).length'); shot('hint')

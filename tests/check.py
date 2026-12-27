@@ -2,6 +2,7 @@
 import os, pathlib, sys, threading, functools, http.server
 from playwright.sync_api import sync_playwright
 from space import play_space
+from draw import play_draw
 ROOT = pathlib.Path(__file__).parent.parent / 'app/src/main/assets'
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -139,7 +140,7 @@ with sync_playwright() as p:
         # drawings: undo after a save is kept, saves at the same time make one picture, a colored page opens again with its lines apart
         art = lambda: pg.evaluate('dbAll().then(a=>a.length)'); home = '#panel [data-go=home]'; pg.click('#gallery [data-go=home]')
         def stroke(y): r = pg.locator('#wrap').bounding_box(); pg.mouse.move(r['x'] + r['width'] * .3, r['y'] + r['height'] * y); pg.mouse.down(); pg.mouse.move(r['x'] + r['width'] * .6, r['y'] + r['height'] * y, steps=4); pg.mouse.up()
-        look = "[...pc.getImageData(0,0,W,H).data].reduce((n,v,i)=>n+(i%4===1&&v<200),0)"
+        look = "[...pc.getImageData(0,0,W,H).data].reduce((n,v,i)=>n+(i%4===3&&v>0),0)"
         pg.click('[data-go=color]'); pg.locator('#pickGrid .card').nth(5).click(); pg.locator('#editor').wait_for(); stroke(.3); one = pg.evaluate(look); stroke(.6)
         pg.evaluate('Promise.all([saveNow(),saveNow()]).then(()=>0)'); assert art() == 50 + toys, 'saved twice'
         pg.click('#undo'); pg.click(home); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).click(); assert fits('#viewer header .btn'); shot('viewer'); pg.click('#editArt'); pg.locator('#editor').wait_for()
@@ -155,6 +156,6 @@ with sync_playwright() as p:
         pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 0; pg.click('#picker [data-go=home]'); pg.click('[data-go=toys]'); assert pg.locator('.got').count() == 0; pg.locator('#pickGrid .card').nth(1).click(); assert pg.evaluate('wash.t.left===wash.t.all'), 'washed by another player'; pg.evaluate(f'void eval({DRIVER!r})'); assert pg.evaluate('T.wash(9)')[:2] == [True, 1], 'the short game is water only'; pg.evaluate('goBack()'); pg.click('#picker [data-go=home]'); pg.click('[data-go=draw]'); stroke(.5); pg.click(home); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 2, 'the washed toy and the drawing'; pg.click('#gallery [data-go=home]')
         pg.click('#me'); pg.locator('#kids .big').nth(0).click(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 51 + toys; pg.click('#gallery [data-go=home]'); pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 10
         pg.evaluate("store.set('kids',Array.from({length:8},(_,i)=>({id:i+1,face:FACES[i],name:'Player number'})));openWho()"); assert fits('#who .big, #grown') and pg.locator('#kids .big').count() == 8; shot('who-eight')
-        pg.locator('#kids .big').nth(0).click(); play_space(pg, shot)
+        pg.locator('#kids .big').nth(0).click(); play_space(pg, shot); play_draw(pg, shot)
         pg.close(); print(size, 'ok', flush=True)
     assert not errs, errs[:3]

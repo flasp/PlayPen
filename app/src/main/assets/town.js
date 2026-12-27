@@ -1,7 +1,8 @@
 /* The toy town. The child draws roads and puts buildings on a small island; animals live there and wish for things.
    Nothing can go wrong: wishes wait forever, everything can be moved, put in the bin or undone. */
 const Town=(()=>{   // closed off, so that its names can't clash with those of the other games
-const TW=8,TH=6,TOWN_MAX=8,GIFT=2,BIG=1.1;   // island in tiles, most residents, stars for each new building
+const TW=8,TH=6,GIFT=2,BIG=1.1;   // one land in tiles, stars for each new building
+const LANDS=[[0,0],[1,0],[0,1],[1,1]],GROW=[15,35,60];   // the island grows land by land, once this many things (not roads) stand on it
 const ROOFS=['#ff6b5e','#4aa8ff','#ffb22e','#9b7bf0','#3fc08a','#ff7eb6'];
 const gable=(t,c,[w,h,d],y,hip=.25,z=0)=>t.box(c,[w,h,d],.05,[0,y+h/2,z],[0,0,0],v=>{const k=v.y/h+.5;v.z*=1-.85*k;v.x*=1-hip*k}),
   pane=(t,x,y,z,s=.13)=>t.box('#ffffff',[s+.05,s+.05,.04],.02,[x,y,z]).box('#7fd4ff',[s,s,.05],.02,[x,y,z+.008]),
@@ -52,12 +53,14 @@ function makeAnimal(t,[c,b,ears]){
     t.ball(e,[.08,.06,.07],[.06,.05,s*.1]).ball(e,[.06,.1,.05],[.04,.25,s*.2],[s*.5,0,0])});
 }
 const townCv=$('#townCv'),townStage=$('#townStage'),townTray=$('#townTray');
-let town=null,   // {items: [{id,k,x,y,c}], res: [{a: animal, home: id, wish: {k,id: only newer things count}}], stars, next: id} as saved, plus {sel, past: for undo}
+let town=null,   // {items: [{id,k,x,y,c}], res: [{a: animal, home: id, wish: {k,id: only newer things count}}], stars, next: id, land: how many lands} as saved, plus {sel, past: for undo}
   tg=null;       // the 3D side: {r, scene, cam, mat, ground, land, road, things, folk, boat, ring, hand}
 let townUp=false;   // an upright screen shows the island turned by a quarter
 const spot=(x,y)=>townUp?[TH/2-.5-y,x-TW/2+.5]:[x-TW/2+.5,y-TH/2+.5],tileOf=(X,Z)=>townUp?[Z+TW/2-.5,TH/2-.5-X]:[X+TW/2-.5,Z+TH/2-.5];
-const inTown=(x,y)=>x>=0&&y>=0&&x<TW&&y<TH,thingAt=(x,y)=>town.items.find(i=>i.x===x&&i.y===y),thing=id=>town.items.find(i=>i.id===id),isRoad=(x,y)=>thingAt(x,y)?.k==='road';
+const landOf=(x,y)=>LANDS.findIndex(([a,b],i)=>i<town.land&&a===Math.floor(x/TW)&&b===Math.floor(y/TH)),inTown=(x,y)=>landOf(x,y)>=0,thingAt=(x,y)=>town.items.find(i=>i.x===x&&i.y===y),thing=id=>town.items.find(i=>i.id===id),isRoad=(x,y)=>thingAt(x,y)?.k==='road';
 const near4=()=>townUp?[[1,0],[0,1],[0,-1],[-1,0]]:[[0,1],[1,0],[-1,0],[0,-1]];   // the side toward the child first
+const middle=i=>spot((LANDS[i][0]+.5)*TW-.5,(LANDS[i][1]+.5)*TH-.5);   // of a land, in the 3D world
+const built=()=>town.items.filter(i=>i.k!=='road').length;
 const unlocked=()=>[...START,...LATER.slice(0,Math.floor(town.stars/GIFT))];
 
 /* ---------- 3D ---------- */
@@ -72,12 +75,12 @@ function build(k,c=0){
 function setupTown(){
   if(tg)return;
   const r=new THREE.WebGLRenderer({canvas:townCv,antialias:true,alpha:true});r.toneMapping=THREE.NeutralToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
-  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,1,80);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,1,200);
   const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;scene.environmentIntensity=.7;
   const sun=new THREE.DirectionalLight('#fff0d6',2.3);sun.position.set(-5,11,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=4;sun.shadow.normalBias=.03;
-  Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:26});scene.add(sun);
+  Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:26});scene.add(sun,sun.target);
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38}),ground=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),mesh=m=>{m.receiveShadow=true;scene.add(m);return m};
-  tg={r,scene,cam,mat,ground,land:mesh(new THREE.Mesh(new THREE.BufferGeometry(),ground)),road:mesh(new THREE.Mesh(new THREE.BufferGeometry(),ground)),things:new Map(),folk:[],pics:{}};
+  tg={r,scene,cam,mat,ground,land:mesh(new THREE.Mesh(new THREE.BufferGeometry(),ground)),road:mesh(new THREE.Mesh(new THREE.BufferGeometry(),ground)),sun,fresh:mesh(new THREE.Mesh(new THREE.BufferGeometry(),ground)),things:new Map(),folk:[],pics:{}};
   tg.ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,8,40).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));tg.ring.visible=false;scene.add(tg.ring);
   tg.boat=solid(shape('boat',.07,t=>t.box('#ff6b5e',[1,.28,.5],.12,[0,.1,0],[0,0,0],v=>{const k=1-Math.max(0,v.x)*1.3*(v.x>.1);v.z*=Math.max(.15,k);if(v.x>.2)v.y+=(v.x-.2)*.3}).box('#ffe2a0',[.7,.06,.36],.03,[-.08,.24,0]).rod('#9a6a43',.025,.8,.01,[.12,.6,0]).box('#ffffff',[.4,.5,.03],.015,[-.1,.72,0],[0,0,0],v=>{v.x=.2+(v.x-.2)*(1-.85*(v.y/.5+.5))})));scene.add(tg.boat);
   for(const k in THINGS)tg.pics[k]=picture(k);
@@ -86,15 +89,18 @@ function picture(k){   // a small picture of a thing, for the tray and the wishe
   const{r,scene}=tg,s=new THREE.Scene(),cam=new THREE.PerspectiveCamera(20,1,.5,20),g=build(k),sun=new THREE.DirectionalLight('#fff0d6',2.3),low=k==='road'||k==='flower'||k==='pool';sun.position.set(-3,6,5);s.environment=scene.environment;s.environmentIntensity=.7;s.add(g,sun);g.rotation.y=k==='road'?-.5:-.35;
   cam.position.set(0,low?2.7:1.75,low?2.4:3.1);cam.lookAt(0,low?.1:.44,0);r.setPixelRatio(1);r.setSize(180,180,false);r.render(s,cam);return townCv.toDataURL();
 }
-function layLand(){   // the island, turned for this screen
-  const w=townUp?TH:TW,d=townUp?TW:TH,t=new Toy(.14),slab=(c,m,h,y,R)=>{const a=(w+m)/2-R,b=(d+m)/2-R;t.box(c,[w+m,h,d+m],h*.45,[0,y,0],[0,0,0],v=>{   // with round corners
-    const x=Math.abs(v.x)-a,z=Math.abs(v.z)-b;if(x>0&&z>0){const k=Math.max(x,z)/Math.hypot(x,z);v.x=Math.sign(v.x)*(a+x*k);v.z=Math.sign(v.z)*(b+z*k)}})};
+function landShape(lands,pier){   // some of the lands as one island, turned for this screen
+  const w=townUp?TH:TW,d=townUp?TW:TH,t=new Toy(.14*lands.length),slab=(c,m,h,y,R)=>{for(const i of lands)for(const j of lands){   // one with round corners under each land and each two neighbors
+    const[X,Z]=middle(i),[P,Q]=middle(j);if(j<i||X!==P&&Z!==Q)continue;const W=w+m+Math.abs(X-P),D=d+m+Math.abs(Z-Q),a=W/2-R,b=D/2-R;t.box(c,[W,h,D],h*.45,[(X+P)/2,y,(Z+Q)/2],[0,0,0],v=>{
+      const x=Math.abs(v.x)-a,z=Math.abs(v.z)-b;if(x>0&&z>0){const k=Math.max(x,z)/Math.hypot(x,z);v.x=Math.sign(v.x)*(a+x*k);v.z=Math.sign(v.z)*(b+z*k)}})}};
   slab('#a5e6f5',1.9,.1,-.6,1.2);slab('#c9f4fa',1.45,.1,-.56,1);slab('#f7cf85',.95,.5,-.31,.75);slab('#5fae45',.2,.4,-.2,.2);t.h=.5;
-  for(let x=0;x<w;x++)for(let z=0;z<d;z++)t.box((x+z)%2?'#74c552':'#69ba48',[.98,.1,.98],.03,[x-w/2+.5,-.03,z-d/2+.5]);
-  const[jx,jz]=jetty();for(let i=0;i<4;i++)t.box(i%2?'#c98f58':'#d9a26b',[.6,.1,.27],.03,[jx,-.06,jz-.45+i*.29]);
-  tg.land.geometry.dispose();tg.land.geometry=t.done();
+  for(const i of lands){const[X,Z]=middle(i);for(let x=0;x<w;x++)for(let z=0;z<d;z++)t.box((x+z)%2?'#74c552':'#69ba48',[.98,.1,.98],.03,[X+x-w/2+.5,-.03,Z+z-d/2+.5])}
+  if(pier){const[jx,jz]=jetty();for(let i=0;i<4;i++)t.box(i%2?'#c98f58':'#d9a26b',[.6,.1,.27],.03,[jx,-.06,jz-.45+i*.29])}
+  return t.done();
 }
-const jetty=()=>[townUp?-1.5:-2.5,(townUp?TW:TH)/2+.75];
+const allLands=()=>LANDS.slice(0,town.land).map((_,i)=>i),pierLand=()=>townUp?+(town.land>1):town.land>2?2:0;   // the pier is at the front of the island
+function layLand(){tg.fresh.visible=false;tg.land.geometry.dispose();tg.land.geometry=landShape(allLands(),true)}
+function jetty(){const[X,Z]=middle(pierLand());return[X-(townUp?1.5:2.5),Z+(townUp?TW:TH)/2+.75]}
 function layRoads(){
   const t=new Toy(.3),c='#7f879c';tg.road.visible=false;
   for(const{k,x,y}of town.items)if(k==='road'){tg.road.visible=true;const[X,Z]=spot(x,y),sides=near4().filter(([a,b])=>isRoad(x+a,y+b));
@@ -112,17 +118,36 @@ function syncTown(){   // makes the 3D side match the saved things
   for(const[id,g]of things)if(!want.has(id)){scene.remove(g);things.delete(id)}
   layRoads();
 }
-function townCamera(w,h){   // as close as the island and the boat allow
-  const{cam}=tg,X=(townUp?TH:TW)/2+.5,Z=(townUp?TW:TH)/2,pts=[-X,X].flatMap(x=>[[x,0,Z+1.85],[x,1.1,-Z]]),v=new THREE.Vector3(),tilt=.96;let far=6,mid=.4;
+function townView(at,w,h){   // where to look from: as close as the land and the boat allow. at: a land, or -1 for the whole island
+  const{cam}=tg,ms=at<0?allLands().map(middle):[middle(at)],[x0,x1,z0,z1]=[0,1].flatMap(k=>[Math.min(...ms.map(m=>m[k])),Math.max(...ms.map(m=>m[k]))]);
+  const X=(townUp?TH:TW)/2+(x1-x0)/2+(at>=0&&town.land>1?1:.5),Z=(townUp?TW:TH)/2+(z1-z0)/2,pts=[-X,X].flatMap(x=>[[x,0,Z+1.85],[x,1.1,-Z]]),v=new THREE.Vector3();let far=6,mid=.4;
   cam.aspect=w/h;cam.updateProjectionMatrix();
-  for(let i=0;i<60;i++){cam.position.set(0,Math.sin(tilt)*far,mid+Math.cos(tilt)*far);cam.lookAt(0,0,mid);cam.updateMatrixWorld();let lo=9,hi=-9,x=0;
+  for(let i=0;i<60;i++){aim({x:0,z:mid,far});let lo=9,hi=-9,x=0;
     for(const p of pts){v.set(...p).project(cam);lo=Math.min(lo,v.y);hi=Math.max(hi,v.y);x=Math.max(x,Math.abs(v.x))}
     mid-=(lo+hi)/2*far*.2;const k=Math.max(x,(hi-lo)/2);far*=1+(k/.985-1)*.6}
+  return{x:(x0+x1)/2,z:(z0+z1)/2+mid,far,size:Math.max(X,Z)+2.6};
 }
+function aim({x,z,far,size}){
+  const{cam,sun}=tg,tilt=.96;cam.position.set(x,Math.sin(tilt)*far,z+Math.cos(tilt)*far);cam.lookAt(x,0,z);cam.updateMatrixWorld();
+  if(size){const c=sun.shadow.camera;sun.target.position.set(x,0,z);sun.position.set(x-10,22,z+10);Object.assign(c,{left:-size,right:size,top:size,bottom:-size,near:1,far:60});c.updateProjectionMatrix()}
+}
+function look(at,now){   // goes to a land, or shows the whole island
+  tg.at=at;tg.goal=townView(at,townStage.clientWidth,townStage.clientHeight);if(now||!tg.view)tg.view={...tg.goal};aim(tg.view);
+  if(at>=0)tg.last=at;$('#townAll').hidden=town.land<2;$('#townAll').setAttribute('aria-pressed',at<0);
+  for(const b of townStage.querySelectorAll('.turn'))b.hidden=at<0||beyond(b.dataset.to)<0;
+}
+function beyond(to){   // the land on that side of the one on screen, or -1
+  const[x,z]=to.split(',').map(Number),[a,b]=LANDS[tg.at];return LANDS.findIndex(([p,q],i)=>i<town.land&&(townUp?p===a+z&&q===b-x:p===a+x&&q===b+z))}
+function grow(){   // a new land rises out of the sea
+  if(town.land>=LANDS.length||built()<GROW[town.land-1])return;
+  town.land++;saveTown();const i=town.land-1,[x,z]=middle(i),{fresh}=tg;fresh.geometry.dispose();fresh.geometry=landShape([i]).translate(-x,0,-z);fresh.position.set(x,0,z);fresh.scale.setScalar(.01);fresh.visible=true;tg.rise=0;
+  look(-1);[60,64,67,72,76,79].forEach((n,k)=>later(k*.16,()=>playNote(n)));drawGrow();later(3,()=>{if(tg.at<0)look(i)});
+}
+function drawGrow(){const e=$('#townGrow'),n=town.land,last=GROW[n-2]??0;e.hidden=n>=LANDS.length;if(!e.hidden)e.style.setProperty('--v',Math.max(0,Math.min(1,(built()-last)/(GROW[n-1]-last)))*100+'%')}
 function sizeTown(){
   const w=townStage.clientWidth,h=townStage.clientHeight,up=innerHeight>innerWidth,{r}=tg;
   if(up!==townUp||!tg.laid){townUp=up;tg.laid=true;layLand();layRoads()}
-  r.setPixelRatio(Math.min(1.75,devicePixelRatio||1));r.setSize(w,h,false);townCamera(w,h);
+  r.setPixelRatio(Math.min(1.75,devicePixelRatio||1));r.setSize(w,h,false);look(tg.at,true);
 }
 const onScreen=(X,Y,Z)=>{const v=new THREE.Vector3(X,Y,Z).project(tg.cam);return[(v.x+1)/2*townStage.clientWidth,(1-v.y)/2*townStage.clientHeight]};
 function groundAt(px,py,y=0){const o=tg.cam.position,d=new THREE.Vector3(px/townStage.clientWidth*2-1,1-py/townStage.clientHeight*2,.5).unproject(tg.cam).sub(o),k=(y-o.y)/d.y;return[o.x+d.x*k,o.z+d.z*k]}
@@ -154,7 +179,7 @@ function granted(r){   // the thing that makes the wish come true, if it is ther
   const w=r.wish,h=thing(r.home);if(!w)return;
   if(w.k==='house')return town.items.find(i=>i.k==='house'&&!town.res.some(q=>q.home===i.id));
   if(THINGS[w.k].deco)return town.items.find(i=>i.k===w.k&&i.id>=w.id);
-  return h&&town.items.find(i=>i.k===w.k&&route([h.x,h.y],i));
+  return h&&town.items.find(i=>i.k===w.k&&i.id>=(w.id||0)&&route([h.x,h.y],i));
 }
 function think(r,d){   // what a resident does next
   const home=thing(r.home);
@@ -171,8 +196,8 @@ function think(r,d){   // what a resident does next
 }
 function makeWish(r){
   if(town.res.filter(q=>q.wish).length>=3)return false;   // a few at a time
-  const asked=k=>town.res.some(q=>q.wish?.k===k),count=k=>town.items.filter(i=>i.k===k).length,open=unlocked().filter(k=>k!=='road'&&k!=='house'&&!asked(k)),free=TW*TH-town.items.length;
-  const k=open.find(k=>!THINGS[k].deco&&!count(k)&&free>0)??open.filter(k=>THINGS[k].deco&&count(k)<1+town.res.length/2&&free>8).sort((a,b)=>count(a)-count(b))[0];
+  const asked=k=>town.res.some(q=>q.wish?.k===k),count=k=>town.items.filter(i=>i.k===k).length,open=unlocked().filter(k=>k!=='road'&&k!=='house'&&!asked(k)),free=TW*TH*town.land-town.items.length;
+  const k=open.find(k=>!THINGS[k].deco&&count(k)<town.land&&free>0)??open.filter(k=>THINGS[k].deco&&count(k)<1+town.res.length/2&&free>8).sort((a,b)=>count(a)-count(b))[0];
   if(!k)return false;r.wish={k,id:town.next};return true;
 }
 function grant(r,d,i){
@@ -181,7 +206,7 @@ function grant(r,d,i){
   r.wish=null;d.joy=2.2;d.wait=2.6;pop(i.id);[67,71,74,79].forEach((n,k)=>later(k*.11,()=>playNote(n)));
   const before=unlocked().length,[X,Z]=spot(...d.at),[x,y]=onScreen(X,.7,Z),s=$('#townStars').getBoundingClientRect(),o=townStage.getBoundingClientRect();town.stars++;saveTown();
   const e=fly('⭐',x,y,'star');e.animate([{translate:'0 0',scale:.4},{translate:'0 -40px',scale:2.2,offset:.35},{translate:`${s.left+s.width/2-o.left-x}px ${s.top+s.height/2-o.top-y}px`,scale:.8}],{duration:1500,easing:'ease-in-out'}).onfinish=()=>{e.remove();drawStars()};
-  later(1.6,()=>{if(unlocked().length>before)gift(unlocked().at(-1));if(town.res.length<Math.min(TOWN_MAX,1+Math.ceil(town.stars/2))&&town.res.every(q=>q.home))arrive()});
+  later(1.6,()=>{if(unlocked().length>before)gift(unlocked().at(-1));if(town.res.length<Math.min(6+2*town.land,1+Math.ceil(town.stars/2))&&town.res.every(q=>q.home))arrive()});
 }
 function arrive(){town.res.push({a:town.res.length%ANIMALS.length,home:null,wish:{k:'house'}});doing.push({at:[0,0],path:[],wait:0,joy:0,sail:1});saveTown()}
 function gift(k){drawTray();const e=$('#townGift');e.src=tg.pics[k];e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');[72,76,79,84].forEach((n,i)=>later(i*.12,()=>playNote(n)));showPick(k)}
@@ -204,6 +229,11 @@ function move(d,dt,speed){   // along the path; true when it has just arrived
 }
 function stepTown(dt,t){
   const{things,folk,scene,boat}=tg,[jx,jz]=jetty(),turn=(m,to,k=10)=>{m.rotation.y+=Math.atan2(Math.sin(to-m.rotation.y),Math.cos(to-m.rotation.y))*Math.min(1,dt*k)};
+  {const v=tg.view,k=1-Math.exp(-dt*5);let d=0;for(const q in v){d+=Math.abs(tg.goal[q]-v[q]);v[q]+=(tg.goal[q]-v[q])*k}if(d>.001)aim(v)}
+  if(tg.fresh.visible){tg.rise+=dt/1.4;const q=Math.min(1,tg.rise);tg.fresh.scale.setScalar(Math.max(.01,1-(1-q)**3));if(q===1)layLand()}
+  if(press?.carry&&tg.at>=0){   // held at the edge of the screen: on to the next land
+    const[x,y]=townXY(press.last),W=townStage.clientWidth,H=townStage.clientHeight,to=!inside(x,y)?null:x<W*.07?'-1,0':x>W*.93?'1,0':y<H*.1?'0,-1':y>H*.9?'0,1':null,l=to&&!(press.item&&overBin(press.last))?beyond(to):-1;
+    press.wait=l>=0?(press.wait||0)+dt:0;if(press.wait>.6){press.wait=0;look(l)}carry(press.last)}
   const due=soon.filter(q=>(q.s-=dt)<=0);soon=soon.filter(q=>q.s>0);due.forEach(q=>q.fn());
   for(const i of town.items){const g=things.get(i.id);if(!g||press?.item===i&&press.carry)continue;const[x,z]=spot(i.x,i.y),u=g.userData,p=u.pop=Math.max(0,u.pop-dt*1.6),k=Math.sin(p*14)*p*.22;g.position.set(x,0,z);g.scale.set(BIG-k*.6,BIG+k,BIG-k*.6);
     if(i.k==='swing')u.part.rotation.x=Math.sin(t*2.6)*(.22+p*.6);
@@ -222,12 +252,13 @@ function stepTown(dt,t){
 }
 function drawWishes(){   // a bubble over everyone who wishes for something
   const box=$('#townWishes');
-  town.res.forEach((r,n)=>{let e=box.children[n];if(!e){e=document.createElement('button');e.className='wish';e.onclick=()=>{const w=town.res[n]?.wish;if(w)showPick(e.dataset.k.endsWith('+')?'road':w.k,true)};box.append(e)}
+  town.res.forEach((r,n)=>{let e=box.children[n];if(!e){e=document.createElement('button');e.className='wish';e.onclick=()=>{const w=town.res[n]?.wish;if(!w)return;if(tg.at<0||e.classList.contains('far')){const l=landOf(...doing[n].at.map(Math.round));look(l<0?pierLand():l)}showPick(e.dataset.k.endsWith('+')?'road':w.k,true)};box.append(e)}
     const d=doing[n],w=r.wish,show=w&&!d.busy&&!(d.sail>.25)&&!(press?.carry);e.hidden=!show;if(!show)return;
-    const lost=!['house'].includes(w.k)&&!THINGS[w.k].deco&&town.items.some(i=>i.k===w.k),k=w.k+(lost?'+':'');   // it is there, but no road leads to it
+    const lost=!['house'].includes(w.k)&&!THINGS[w.k].deco&&town.items.some(i=>i.k===w.k&&i.id>=(w.id||0)),k=w.k+(lost?'+':'');   // it is there, but no road leads to it
     if(e.dataset.k!==k){e.dataset.k=k;e.setAttribute('aria-label','Wish: '+THINGS[lost?'road':w.k].n);e.innerHTML=`<img src="${tg.pics[w.k]}" alt="">`+(lost?`<img src="${tg.pics.road}" alt="">`:'')}
-    e.style.pointerEvents=town.sel===(lost?'road':w.k)?'none':'';   // once chosen, the bubble is no longer in the way of the finger
-    const m=tg.folk[n].position,[x,y]=onScreen(m.x,.8,m.z),half=e.offsetWidth/2;e.style.translate=`${Math.max(half+2,Math.min(townStage.clientWidth-half-2,x))-half}px ${Math.max(2,y-e.offsetHeight-10)}px`});
+    e.style.pointerEvents=town.sel===(lost?'road':w.k)&&tg.at>=0&&!e.classList.contains('far')?'none':'';   // once chosen, the bubble is no longer in the way of the finger
+    const m=tg.folk[n].position,[x,y]=onScreen(m.x,.8,m.z),half=e.offsetWidth/2,w2=townStage.clientWidth,h2=townStage.clientHeight;e.classList.toggle('far',x<0||x>w2||y<0||y>h2);   // someone on another land: the bubble waits at the edge
+    e.style.translate=`${Math.max(half+2,Math.min(w2-half-2,x))-half}px ${Math.max(2,Math.min(h2-e.offsetHeight-2,y-e.offsetHeight-10))}px`});
   while(box.children.length>town.res.length)box.lastChild.remove();
 }
 function drawStars(){const n=town.stars,more=unlocked().length<START.length+LATER.length;$('#townStars').innerHTML=more?Array.from({length:GIFT},(_,i)=>`<i class="${i<n%GIFT?'':'no'}">⭐</i>`).join('')+'🎁':'🌟'}
@@ -236,17 +267,17 @@ function pickThing(k){town.sel=k;for(const b of townTray.children){const on=b.da
 function showPick(k,choose){const b=[...townTray.children].find(b=>b.dataset.k===k);if(!b)return;if(choose){pickThing(k);playNote(72)}b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});wiggle([b])}
 
 /* ---------- building ---------- */
-function saveTown(){const{items,res,stars,next}=town;store.set('town',{items,res,stars,next})}
+function saveTown(){const{items,res,stars,next,land}=town;store.set('town',{items,res,stars,next,land})}
 function remember(){town.past.push(JSON.stringify([town.items,town.res.map(r=>r.home)]));if(town.past.length>40)town.past.shift();$('#townUndo').disabled=false}
 function changed(){   // walks that lead over a road or to a thing that is gone start again
-  syncTown();saveTown();
+  syncTown();saveTown();drawGrow();
   town.res.forEach((r,n)=>{const d=doing[n];if(d.busy&&(!thing(d.goal)||granted(r)?.id!==d.goal)){d.busy=false;d.path=[]}
     if(!d.busy&&d.path.slice(0,-1).some(p=>p.every(Number.isInteger)&&!isRoad(...p))){d.path=[];d.out=true;d.wait=0}
     const h=thing(r.home);if(h&&!d.path.length&&!d.out&&!d.busy)d.at=porch(h)});
 }
 function put(k,[x,y]){
   if(thingAt(x,y))return false;const n=THINGS[k].colors,id=town.next++;town.items.push({id,k,x,y,...n&&{c:k==='house'?id%n:Math.random()*n|0}});changed();
-  if(k==='road')playNote(60+(x+y)%8);else{pop(id);playNote(55);later(.08,()=>playNote(62))}return true;
+  if(k==='road')playNote(60+(x+y)%8);else{pop(id);playNote(55);later(.08,()=>playNote(62));later(1,grow)}return true;
 }
 function take(i){town.items.splice(town.items.indexOf(i),1);changed();playNote(50)}
 function react(i){
@@ -262,7 +293,7 @@ const inside=(x,y)=>x>=0&&y>=0&&x<=townStage.clientWidth&&y<=townStage.clientHei
 function overBin(e){const r=$('#townBin').getBoundingClientRect();return e.clientX>r.left-12&&e.clientX<r.right+12&&e.clientY>r.top-12&&e.clientY<r.bottom+12}
 function mark(x,y,item){const c=tileAt(x,y),o=c&&thingAt(...c),{ring}=tg;ring.visible=!!c;if(c){const[X,Z]=spot(...c);ring.position.set(X,.08,Z);ring.material.color.set(o&&o!==item?'#ff5a4f':'#ffffff')}}
 function carry(e){
-  const p=press,[x,y]=townXY(e);if(!p.carry){p.carry=p.item?tg.things.get(p.item.id):build(p.k);if(!p.item)tg.scene.add(p.carry);townStage.classList.add('carrying');$('#townBin').hidden=!p.item}
+  const p=press,[x,y]=townXY(e);p.last=e;if(!p.carry){p.carry=p.item?tg.things.get(p.item.id):build(p.k);if(!p.item)tg.scene.add(p.carry);townStage.classList.add('carrying');$('#townBin').hidden=!p.item}
   const[X,Z]=groundAt(x,y);p.carry.visible=inside(x,y);p.carry.position.set(X,.35,Z);p.carry.scale.setScalar(BIG);mark(x,y,p.item);const bin=!!p.item&&overBin(e);$('#townBin').classList.toggle('on',bin);if(bin)tg.ring.visible=false;
 }
 function letGo(e,cancel){
@@ -274,7 +305,8 @@ function letGo(e,cancel){
   return p;
 }
 townCv.addEventListener('pointerdown',e=>{
-  e.preventDefault();if(press)return;wakeAudio();const[x,y]=townXY(e),item=touched(x,y),cell=tileAt(x,y);press={id:e.pointerId,x,y,item};try{townCv.setPointerCapture(e.pointerId)}catch(q){}
+  e.preventDefault();if(press)return;wakeAudio();const[x,y]=townXY(e);if(tg.at<0){const c=tileAt(x,y);if(c)look(landOf(...c));return}   // from far away a tap only goes closer
+  const item=touched(x,y),cell=tileAt(x,y);press={id:e.pointerId,x,y,item};try{townCv.setPointerCapture(e.pointerId)}catch(q){}
   if(!item&&town.sel==='road'){press.road=true;press.cell=cell;if(cell&&!thingAt(...cell)){remember();press.fresh=put('road',cell)}}else if(!item)mark(x,y);
 });
 townCv.addEventListener('pointermove',e=>{
@@ -297,20 +329,22 @@ townTray.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]')
 townTray.addEventListener('pointermove',e=>{const p=press;if(p?.id!==e.pointerId||!p.k)return;if(p.carry||inside(...townXY(e))&&p.k!=='road'){pickThing(p.k);carry(e)}});
 townTray.addEventListener('pointerup',e=>{const p=press;if(p?.id!==e.pointerId)return;letGo(e)});
 townTray.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)letGo(e,true)});
-townTray.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){pickThing(b.dataset.k);playNote(72)}});
+townTray.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){pickThing(b.dataset.k);playNote(72);if(tg.at<0)look(tg.last)}});
+$('#townAll').onclick=()=>look(tg.at<0?tg.last:-1);
+townStage.querySelectorAll('.turn').forEach(b=>b.onclick=()=>{const l=beyond(b.dataset.to);if(l>=0)look(l)});
 $('#townUndo').onclick=()=>{
   if(press||!town.past.length)return;const[items,homes]=JSON.parse(town.past.pop());town.items=items;
   town.res.forEach((r,n)=>{const h=homes[n];if(!thing(r.home))r.home=thing(h)&&!town.res.some(q=>q!==r&&q.home===h)?h:null;if(r.home&&r.wish?.k==='house')r.wish=null});
   $('#townUndo').disabled=!town.past.length;changed();playNote(64)};
-$('#townPhoto').onclick=()=>{townStage.animate([{filter:'brightness(2.5)'},{filter:'none'}],500);playNote(88);saveArt(c=>{const{r,scene,cam,ring}=tg;ring.visible=false;r.setPixelRatio(1);r.setSize(W,H,false);townCamera(W,H);r.render(scene,cam);const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fdcf5');g.addColorStop(1,'#4fbfe8');c.fillStyle=g;c.fillRect(0,0,W,H);c.drawImage(townCv,0,0);sizeTown()})};
+$('#townPhoto').onclick=()=>{townStage.animate([{filter:'brightness(2.5)'},{filter:'none'}],500);playNote(88);saveArt(c=>{const{r,scene,cam,ring}=tg;ring.visible=false;r.setPixelRatio(1);r.setSize(W,H,false);aim(townView(-1,W,H));r.render(scene,cam);const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fdcf5');g.addColorStop(1,'#4fbfe8');c.fillStyle=g;c.fillRect(0,0,W,H);c.drawImage(townCv,0,0);sizeTown()})};
 function openTown(){
   try{setupTown()}catch(e){console.error(e);return toast("This screen can't show the town")}
   wakeAudio();soon=[];press=null;townStage.querySelectorAll('.fly').forEach(e=>e.remove());$('#townWishes').replaceChildren();
-  const x=TW>>1,y=TH>>1,s=store.get('town',null)??{items:[{id:1,k:'house',x:x-2,y:y-1,c:0},...[x-3,x-2,x-1].map((x,i)=>({id:2+i,k:'road',x,y})),{id:5,k:'tree',x:x+2,y:y-2,c:0}],res:[{a:0,home:1,wish:{k:'ice',id:6}}],stars:0,next:6};
-  town={...s,sel:'road',past:[]};tg.things.forEach(g=>tg.scene.remove(g));tg.things.clear();tg.folk.forEach(m=>tg.scene.remove(m));tg.folk=[];$('#townUndo').disabled=true;
-  show('town');sizeTown();doing=town.res.map(r=>({at:thing(r.home)?porch(thing(r.home)):[0,0],path:[],wait:rnd(0,3),joy:0,sail:0}));syncTown();drawTray();townTray.scrollTo(0,0);drawStars();
+  const x=TW>>1,y=TH>>1,s=store.get('town',null)??{items:[{id:1,k:'house',x:x-2,y:y-1,c:0},...[x-3,x-2,x-1].map((x,i)=>({id:2+i,k:'road',x,y})),{id:5,k:'tree',x:x+2,y:y-2,c:0}],res:[{a:0,home:1,wish:{k:'ice',id:6}}],stars:0,next:6,land:1};
+  town={land:1,...s,sel:'road',past:[]};tg.at=tg.last=0;tg.fresh.visible=tg.laid=false;tg.things.forEach(g=>tg.scene.remove(g));tg.things.clear();tg.folk.forEach(m=>tg.scene.remove(m));tg.folk=[];$('#townUndo').disabled=true;
+  show('town');sizeTown();drawGrow();doing=town.res.map(r=>({at:thing(r.home)?porch(thing(r.home)):[0,0],path:[],wait:rnd(0,3),joy:0,sail:0}));syncTown();drawTray();townTray.scrollTo(0,0);drawStars();
   townLast=performance.now();if(!townRaf)townRaf=requestAnimationFrame(townLoop);
 }
 addEventListener('resize',()=>{if(cur==='town')sizeTown()});
-return{open:openTown,get state(){return{town,doing,tg}},onScreen,spot,granted,step:stepTown,inTown,thingAt};   // all but open are for tests/check.py
+return{open:openTown,get state(){return{town,doing,tg}},onScreen,spot,granted,look,step:stepTown,inTown,thingAt};   // all but open are for tests/check.py
 })();

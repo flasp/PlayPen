@@ -209,7 +209,14 @@ header h2{margin:0;font-size:28px;flex:1}
 .wish::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
 .wish img{width:clamp(44px,9.5vmin,76px);height:clamp(44px,9.5vmin,76px);pointer-events:none}
 .wish img+img{margin-left:-10px}
-.carrying .wish{visibility:hidden}
+.wish.far::after{display:none}
+.carrying :is(.wish,#townGrow){visibility:hidden}
+#townStage .turn{width:clamp(48px,10vmin,76px);height:clamp(48px,10vmin,76px)}
+#townStage .turn[hidden],#townAll[hidden],#townGrow[hidden]{display:none}
+#townAll[aria-pressed=true]{background:#fdd835}
+#townGrow{position:absolute;right:2%;bottom:2%;display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.75);font-size:clamp(20px,4.6vmin,36px);line-height:1.2;pointer-events:none}
+#townGrow div{width:clamp(50px,12vmin,100px);height:clamp(12px,2.4vmin,18px);border-radius:99px;background:#fff;overflow:hidden}
+#townGrow i{display:block;height:100%;width:var(--v);border-radius:99px;background:#43a047;transition:width .3s}
 #townBin{position:absolute;right:3%;bottom:4%;width:clamp(76px,18vmin,130px);height:clamp(76px,18vmin,130px);border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(38px,9vmin,66px);box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none}
 #townBin[hidden]{display:none}
 #townBin.on{background:#ff8a80;transform:scale(1.15)}
@@ -336,8 +343,8 @@ header h2{margin:0;font-size:28px;flex:1}
 </section>
 
 <section id="town" class="screen" hidden>
-  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="townUndo" aria-label="Undo">↩️</button><button class="btn" id="townPhoto" aria-label="Save a picture of the town">📷</button><div id="townStars" aria-hidden="true"></div></div>
-  <div id="townStage"><canvas id="townCv"></canvas><div id="townWishes"></div><div id="townBin" hidden>🗑️</div><img id="townGift" alt=""></div>
+  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="townUndo" aria-label="Undo">↩️</button><button class="btn" id="townPhoto" aria-label="Save a picture of the town">📷</button><button class="btn" id="townAll" aria-label="See the whole island" aria-pressed="false" hidden>🗺️</button><div id="townStars" aria-hidden="true"></div></div>
+  <div id="townStage"><canvas id="townCv"></canvas><div id="townWishes"></div><button class="btn turn l" data-to="-1,0" aria-label="Go left" hidden><svg viewBox="0 0 24 24" style="rotate:180deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button><button class="btn turn r" data-to="1,0" aria-label="Go right" hidden><svg viewBox="0 0 24 24" style="rotate:0deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button><button class="btn turn u" data-to="0,-1" aria-label="Go up" hidden><svg viewBox="0 0 24 24" style="rotate:270deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button><button class="btn turn d" data-to="0,1" aria-label="Go down" hidden><svg viewBox="0 0 24 24" style="rotate:90deg"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button><div id="townGrow" aria-hidden="true">🏝️<div><i></i></div></div><div id="townBin" hidden>🗑️</div><img id="townGift" alt=""></div>
   <div id="townTray"></div>
 </section>
 

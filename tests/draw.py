@@ -102,6 +102,12 @@ def play_draw(pg, shot=lambda n: None):
     for k in ('flat', 'glitter', 'neon'):
         for n in ('crayon', 'marker', 'water', 'sparkle', 'paw', 'fill'): kind(k); tool(n); tap(500, 400) if n in ('paw', 'fill') else line(300, 300, 900, 600)
         pg.wait_for_timeout(60); assert pg.evaluate(alive) > 3000 and count() == 0 and pg.evaluate('hist.length') == 0, k
+    full, half = pg.evaluate('''()=>{   // 20 to the right every 20 ms, looked at when the end starts to move and half a second later
+      setWay('vanish');colorKind='flat';tool='marker';sizeIdx=2;color='#1e88e5';const s={x:200,y:500,hue:0};
+      for(let i=1;i<=50;i++){vanishTo(s,200+i*20,500);Object.assign(trail[trail.length-1],{from:i*20-20,t:i*20})}
+      return[0,500].map(ms=>{drawTrail(LIFE+ms);const d=lv.getImageData(0,0,PW,PH).data,all=[];for(let x=0;x<PW;x++){let n=0;for(let y=440;y<560;y++)n+=d[(y*PW+x)*4+3]>250;if(n)all.push(n)}return[all.length,Math.max(...all),all[60]]})}''')
+    assert abs(full[0] - half[0] - 500) < 8 and full[1] == half[1] == full[2] == half[2], ('the end must follow at full thickness', full, half)
+    pg.evaluate("trail.length=0;leave({p:DISC,x:500,y:500,r:50,turn:0,style:'red'})")
     pg.wait_for_timeout(2900); assert pg.evaluate(alive) == 0 and pg.evaluate('trail.length+paperRaf') == 0
     way('Normal'); kind('flat'); pg.evaluate("pc.putImageData(__keep,0,0)")
 

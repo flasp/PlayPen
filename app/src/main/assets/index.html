@@ -839,8 +839,8 @@ function leave(o){const neon=colorKind==='neon';trail.push({t:performance.now(),
 function vanishTo(s,x,y){
   const w=SIZES[sizeIdx][0]*(tool==='water'?1.6:1),d=Math.hypot(x-s.x,y-s.y),c=color!=='rainbow'&&colorKind==='neon'?`rgb(${neonRgb(color)})`:tint(s);s.hue=(s.hue+d*.6)%360;
   if(tool==='sparkle'){s.carry+=d;if(s.carry>=w*.9){s.carry=0;leave({p:STAR4,x,y,r:w*(.6+Math.random()*.7),turn:0,style:c})}}
-  else leave({a:s.x,b:s.y,x,y,w,style:tool==='crayon'&&color!=='rainbow'?chalkOf(c):c});
-  s.x=x;s.y=y;
+  else leave({a:s.x,b:s.y,x,y,w,from:Math.max(s.was||0,performance.now()-50),style:tool==='crayon'&&color!=='rainbow'?chalkOf(c):c});
+  s.x=x;s.y=y;s.was=performance.now();
 }
 function vanishTap(x,y){   // a stamp, or a splash with the bucket
   const st=tool==='stamp',r=st?40+SIZES[sizeIdx][0]*1.6:220,c=colorKind==='neon'?`rgb(${neonRgb(color)})`:color;
@@ -849,10 +849,9 @@ function vanishTap(x,y){   // a stamp, or a splash with the bucket
 function drawTrail(now){
   while(trail.length&&now-trail[0].t>LIFE)trail.shift();
   lv.clearRect(0,0,PW,PH);lv.lineCap=lv.lineJoin='round';
-  const each=(o,style,thin)=>{   // things get smaller until they are gone
-    const f=Math.min(1,(1-(now-o.t)/LIFE)/.7);if(f<=0)return;
-    if(o.p){lv.save();lv.translate(o.x,o.y);lv.rotate(o.turn);lv.scale(o.r*f,o.r*f);if(o.neon){lv.strokeStyle=style;lv.lineWidth=.16*thin;lv.stroke(o.p)}else{lv.fillStyle=style;lv.fill(o.p)}lv.restore()}
-    else{lv.strokeStyle=style;lv.lineWidth=o.w*f*thin;lv.beginPath();lv.moveTo(o.a,o.b);lv.lineTo(o.x+.01,o.y);lv.stroke()}};
+  const end=now-LIFE,each=(o,style,thin)=>{   // like the snake in the old game: nothing fades, the end of the line follows the finger
+    if(o.p){lv.save();lv.translate(o.x,o.y);lv.rotate(o.turn);lv.scale(o.r,o.r);if(o.neon){lv.strokeStyle=style;lv.lineWidth=.16*thin;lv.stroke(o.p)}else{lv.fillStyle=style;lv.fill(o.p)}lv.restore()}
+    else{const cut=Math.min(1,Math.max(0,(end-o.from)/(o.t-o.from||1)));lv.strokeStyle=style;lv.lineWidth=o.w*thin;lv.beginPath();lv.moveTo(o.a+(o.x-o.a)*cut,o.b+(o.y-o.b)*cut);lv.lineTo(o.x+.01,o.y);lv.stroke()}};
   for(const o of trail)each(o,o.style,1);
   for(const o of trail)if(o.neon)each(o,'rgba(255,255,255,1)',.4);else if(o.glitter)each(o,grain,1);
 }

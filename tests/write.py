@@ -38,12 +38,23 @@ def play_write(pg, shot=lambda n: None, everything=True):
     pick('#writeScript', 1); cards.nth(11).click(); pg.locator('#writing').wait_for(); o = pg.locator('#penCv').bounding_box(); assert fits('#writing .jbar .btn'); run(.1); shot('write-l-start')
     run(3); assert st('demo'), 'the hand does not show the way'; shot('write-l-hand')
     stroke(part=.4); a = st('at'); assert a > 20 and not st('won') and not st('demo'); touch('Start', 5, o['height'] - 5); touch('Move', 40, o['height'] - 9); assert st('at') == a and st('lost') > 0; touch('End')
-    p = path(1); touch('Start', *p[a]); touch('Move', *p[-1]); assert not st('won'), 'the loop was skipped'; touch('End'); run(.1); shot('write-l-lifted')
-    a = st('at'); touch('Start', *p[a]); [touch('Move', *q) for q in p[a::5] + p[-1:]]; touch('End'); assert st('won'); run(.4); assert fits('#penEnd .btn'); shot('write-l-done')
+    p = path(1); touch('Start', *p[a]); touch('Move', *p[-1]); assert st('now') == 0, 'the loop was skipped'; touch('End'); run(.1); shot('write-l-lifted')
+    a = st('at'); touch('Start', *p[a]); [touch('Move', *q) for q in p[a::5] + p[-1:]]; touch('End'); assert st('now') == 1; [stroke() for _ in range(st('strokes.length') - 1)]; assert st('won'); run(.4); assert fits('#penEnd .btn'); shot('write-l-done')
     pg.click('#penNext'); assert st('index') == 12 and not st('won'); pg.click('#writing [data-go=write]'); assert pg.locator('#writeGrid .got').count() == 1; pick('#writeScript', 0); assert pg.locator('#writeGrid .got').count() == 0; pick('#writeScript', 1)
     # on my own: nothing but the ball, and the line comes back for a finger that got lost
     pick('#writeLevels', 2); cards.nth(0).click(); run(1); assert st('lost') == 0; shot('write-own-start'); p = path(1); touch('Start', *p[0]); touch('Move', p[0][0], 3); touch('Move', o['width'] - 4, 4); assert st('lost') > 0; run(.1); shot('write-own-lost'); touch('End'); run(3)
     text('write-own'); run(.3); shot('write-own-done'); pg.evaluate('goBack()')
+    # a row of the same letter; a model that can be hidden, and stays hidden
+    pick('#writeLevels', 1); pick('#writeTabs', 0); cards.nth(0).click(); run(.1); assert 3 <= st('strokes.length') <= 5; shot('write-row'); pg.evaluate('goBack()')
+    pick('#writeLevels', 2); cards.nth(0).click(); run(.1); assert fits('#writing .jbar .btn') and st('model') and st('view.top') > 0; shot('write-model'); stroke(part=.5); a = st('at'); pg.click('#penModel'); run(.1); assert st('view.top') == 0 and st('at') == a; pg.evaluate('goBack()'); cards.nth(1).click(); assert not st('model'); pg.click('#penModel'); pg.evaluate('goBack()')
+    # without the ball: a shaky word counts, half a word or a scribble does not, and undo helps
+    pick('#writeLevels', 3); cards.nth(1).click(); run(.1); pg.click('#penMagnet'); assert not st('magnet') and st('strokes.length') == 2 and fits('#writing .jbar .btn'); p = path()
+    touch('Start', *p[0]); [touch('Move', *q) for q in p[1:len(p) * 2 // 3]]; touch('End'); assert not st('won') and st('missing.length'); run(3); shot('write-free-half'); pg.click('#penUndo'); assert not st('ink.length')
+    touch('Start', 4, 4); [touch('Move', o['width'] - 4 if i % 2 else 4, 4 + (o['height'] - 8) * i / 60) for i in range(61)]; touch('End'); assert not st('won') and st('stray') > 0, 'a scribble counts'; run(.1); shot('write-free-scribble'); pg.click('#penUndo')
+    for i in range(2):
+        q = js("i=>Write.state.strokes[i].filter((_,j,a)=>!(j%6)||j===a.length-1).map(Write.spot)", i); touch('Start', *q[0]); [touch('Move', x + rnd.uniform(-6, 6), y + rnd.uniform(-6, 6)) for x, y in q[1:]]; touch('End')
+        if not i: assert not st('won') and {m[0] for m in st('missing')} == {1}, 'a t without its bar counts'
+    assert st('won'); run(.6); shot('write-free-done'); pg.evaluate('goBack()'); cards.nth(2).click(); assert not st('magnet'); pg.click('#penMagnet'); assert st('magnet'); pg.evaluate('goBack()')
     # everything can be written to the end
     todo = [(l, s, g, t) for l in range(6) for s in (0, 1) for g in ((0, 1) if l > 2 else (0,)) for t in (range(3) if l in (1, 2) else (None,))] if everything else [(l, 1, 0, None) for l in (0, 3, 4, 5)]
     for l, s, g, t in todo:
@@ -56,8 +67,16 @@ def play_write(pg, shot=lambda n: None, everything=True):
             if name: run(.5); shot(name + '-done')
             pg.evaluate('goBack()')
         assert pg.locator('#writeGrid .got').count() == n if everything else True, (l, s, g, t)
+    # without the ball every word counts when it is whole, and none does while a stroke is missing (long words on a small phone are forgiven: their strokes are closer than a finger can tell)
+    for l, sc, g in [(l, sc, g) for l in (3, 4) for sc in (0, 1) for g in (0, 1)] if everything else []:
+        pick('#writeLevels', l); pick('#writeScript', sc); pick('#writeLang', g); n = cards.count(); cards.nth(0).click(); st('magnet') and pg.click('#penMagnet')
+        bad = js('''n=>{const bad=[],c=$('#penCv'),send=(t,[x,y])=>{const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:9,isPrimary:true,button:0,clientX:x+r.left,clientY:y+r.top}))};
+          const put=s=>{const p=s.map(Write.spot);send('down',p[0]);p.forEach(q=>send('move',q));send('up',p.at(-1))};
+          for(let i=0;i<n;i++)for(let j=0,m=1;j<m;j++){Write.start(i);const S=Write.state.strokes;m=S.length;S.forEach((s,k)=>k===j||put(s));const early=Write.state.won;early||put(S[j]);if(early?Write.state.view.k>=.13:!Write.state.won)bad.push([i,j,early?'early':'never'])}
+          return bad}''', n)
+        assert not bad, (l, sc, g, bad); pg.click('#penMagnet'); pg.evaluate('goBack()')
     # the choices are kept
-    js("()=>{window.requestAnimationFrame=__raf;__raf(__next)}"); pg.click('#write [data-go=home]'); pg.locator('#home').wait_for(); pg.click('#home [data-go=write]'); assert pg.locator('#writeLevels .on').get_attribute('aria-pressed') == 'true' and st('level') == todo[-1][0]
+    js("()=>{window.requestAnimationFrame=__raf;__raf(__next)}"); pg.click('#write [data-go=home]'); pg.locator('#home').wait_for(); pg.click('#home [data-go=write]'); assert pg.locator('#writeLevels .on').get_attribute('aria-pressed') == 'true' and st('level') == l
     pg.evaluate('goBack()'); pg.locator('#home').wait_for()
 
 if __name__ == '__main__':

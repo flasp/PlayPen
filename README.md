@@ -33,7 +33,7 @@ Open https://flasp.github.io/PlayPen/ on any phone, tablet or computer. It also 
 - The firetruck game is `rescue.js`, with the shapes of `toys.js`. Nothing is timed and nothing can be lost.
 - The bubble game is `bubbles.js`. `python3 tests/bubbles.py` plays only this game.
 - The aquarium is `aquarium.js`; its animals are a list of drawn parts at the top. They are stored with My Art's pictures, marked `fish`, and at most 60 swim at once. `python3 tests/aquarium.py` plays only this game.
-- The writing game is `write.js`. The strokes of its letters and words are in `letters.js`, made by `tools/letters.py`, which also holds the word lists; the cursive follows the font Playwrite France Traditionnelle (SIL Open Font License). `python3 tests/write.py` writes everything once.
+- The writing game is `write.js`. In the words, 🧲 turns the guiding ball off: the word then counts when its whole shape is covered and 70% of the ink is inside (`INSIDE`). The strokes of its letters and words are in `letters.js`, made by `tools/letters.py`, which also holds the word lists; the cursive follows the font Playwrite France Traditionnelle (SIL Open Font License). `python3 tests/write.py` writes everything once.
 - The bakery game is `bakery.js`; its pictures, machines and levels are lists at the top.
 - Draw and Color share their tools: 12 big colors and 12 more behind 🎨, with white or black paper; glitter works with every brush and the bucket; watercolor mixes where strokes cross; stamps go one per tap. The paint is saved apart from the paper, so the paper can be changed later. `python3 tests/draw.py` checks only this.
 - `python3 tests/check.py` plays every puzzle to the end.

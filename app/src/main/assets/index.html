@@ -62,44 +62,39 @@ header h2{margin:0;font-size:28px;flex:1}
 
 /* editor */
 #editor{background:#ddd;flex-direction:column-reverse}
-#panel{background:#fff;padding:10px;display:flex;gap:10px;overflow:auto;flex-shrink:0}
-.grp{display:grid;gap:8px;align-content:start}
 #stage{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
 #wrap{position:relative;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);border-radius:10px;overflow:hidden;touch-action:none}
 #wrap canvas{position:absolute;inset:0;width:100%;height:100%}
 #line{pointer-events:none}
 #wrap .tw{position:absolute;margin:-22px;width:44px;height:44px;pointer-events:none;background:radial-gradient(#fff 12%,transparent 60%);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:tw .7s both}
 @keyframes tw{0%,100%{transform:scale(0) rotate(0)}40%{transform:scale(1) rotate(40deg)}}
-#glit{background:var(--c) 0 0/150px}
-#boxBtn{background:var(--c,#eee)}
 #stage{position:relative}
-.box{position:absolute;z-index:3;left:10px;bottom:10px;padding:12px;border-radius:20px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4);display:grid;gap:8px;--b:min(68px,calc((100vw - 90px)/6),calc((100vh - 90px)/5));grid-template-columns:repeat(6,var(--b))}
+/* one slim bar: at the bottom of an upright screen, else on the left. --k buttons, as big as fits. The favorite colors only where there is room */
+#panel{--k:5;--b:min(var(--max),calc((var(--len) - 20px - (var(--k) - 1)*8px)/var(--k)));background:#fff;padding:var(--pad);display:flex;gap:8px;flex-shrink:0;--max:64px;--pad:10px;--len:100vw}
+#panel .btn{width:var(--b);height:var(--b);font-size:calc(var(--b)*.52);flex-shrink:0}
+#panel [data-go]{margin-left:auto}
+#favs{display:none;gap:8px}
+.blob{width:82%;height:82%;border-radius:50% 46% 52% 48%;background:var(--c);box-shadow:0 0 0 2px rgba(0,0,0,.3)}
+.shiny :is(.blob,.box .sw,#favs .sw),#glit{background-image:var(--grain);background-size:150px}
+#panel .blob.many{background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)}
+.box{position:absolute;z-index:3;left:8px;bottom:8px;padding:12px;border-radius:20px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4);display:grid;gap:8px;--b:min(68px,calc((100vw - 90px)/6),calc((100vh - 90px)/5));grid-template-columns:repeat(6,var(--b))}
 .box[hidden]{display:none}
 .box .btn{width:var(--b);height:var(--b)}
-.box .page{grid-column:span 3;width:auto;border-color:#bbb}
-.box .page.on{border-color:#fb8c00;transform:none}
-#stampBox{--b:min(96px,calc((100vw - 80px)/4));grid-template-columns:repeat(4,var(--b))}
+.box .wide{grid-column:span 2;width:auto;border-color:#bbb}
+.box .wide.on{border-color:#fb8c00;transform:none}
+#glit{background-color:var(--c)}
+#toolBox{--b:min(76px,calc((100vw - 82px)/5));grid-template-columns:repeat(5,var(--b))}
 .ic{width:66%;height:66%;fill:#ec407a}
+@media (orientation:portrait) and (min-width:600px){#panel{--k:11}#favs{display:flex}}
+@media (max-width:599px),(max-height:579px){#panel{--max:56px;--pad:6px}}
 @media (orientation:landscape){
   #editor{flex-direction:row}
-  /* button size = what fits the screen height: --n columns, --rows rows, --fx = padding and gaps */
-  #panel{--n:3;--rows:9;--fx:90px;--b:min(64px,calc((100vh - var(--fx))/var(--rows)));flex-direction:column;flex-shrink:0;width:calc(var(--n)*var(--b) + (var(--n) - 1)*8px + 20px)}
-  .grp{width:100%}
-  #colors,#tools{grid-template-columns:repeat(var(--n),1fr)}
-  #acts{grid-template-columns:repeat(4,1fr)}
-  #sizes{grid-template-columns:repeat(4,1fr)}
-  .grp .btn{width:100%;height:var(--b);font-size:calc(var(--b)*.5)}
+  #panel{--len:100vh;flex-direction:column}
+  #panel [data-go]{margin:auto 0 0}
+  #favs{flex-direction:column}
+  .box{bottom:auto;top:8px}
 }
-@media (orientation:landscape) and (max-height:560px){
-  #panel{--n:5;--rows:7;--fx:80px}
-}
-@media (orientation:portrait){
-  #panel{flex-wrap:wrap;justify-content:center;align-content:flex-start;max-height:50vh}
-  #colors,#tools{grid-template-columns:repeat(6,56px)}
-  #sizes{grid-template-columns:repeat(4,56px)}
-  #acts{grid-template-columns:repeat(4,56px)}
-  .grp .btn{width:56px;height:56px;font-size:26px}
-}
+@media (orientation:landscape) and (min-height:580px){#panel{--k:11}#favs{display:flex}}
 #toast{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);background:#222;color:#fff;padding:14px 26px;border-radius:30px;font-size:22px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
 #toast.on{opacity:.95}
 /* number, block and piano screens */
@@ -348,18 +343,15 @@ header h2{margin:0;font-size:28px;flex:1}
 
 <section id="editor" class="screen" hidden>
   <div id="panel">
-    <div class="grp" id="colors"></div>
-    <div class="grp" id="tools"></div>
-    <div class="grp" id="sizes"></div>
-    <div class="grp" id="acts">
-      <button class="btn" id="boxBtn" aria-label="More colors and paper">🎨</button>
-      <button class="btn" data-go="home" aria-label="Home">🏠</button>
-      <button class="btn" id="undo" aria-label="Undo">↩️</button>
-      <button class="btn hold" id="clear" aria-label="Clear">🗑️</button>
-    </div>
+    <button class="btn" id="colorBtn" aria-label="Colors and paper"><span class="blob"></span></button>
+    <button class="btn" id="toolBtn" aria-label="Brushes and stamps"></button>
+    <div id="favs"></div>
+    <button class="btn" id="eraser" aria-label="Eraser">🧽</button>
+    <button class="btn" id="undo" aria-label="Undo">↩️</button>
+    <button class="btn" data-go="home" aria-label="Home">🏠</button>
   </div>
   <div id="stage"><div id="wrap"><canvas id="paint" width="1600" height="1000"></canvas><canvas id="line" width="1600" height="1000"></canvas></div>
-    <div class="box" id="colorBox" hidden></div><div class="box" id="stampBox" hidden></div></div>
+    <div class="box" id="colorBox" hidden></div><div class="box" id="toolBox" hidden></div></div>
 </section>
 
 <section id="nums" class="screen mode" hidden>
@@ -516,16 +508,18 @@ const dbPut=r=>tx('readwrite',s=>s.put(r)),dbAll=()=>tx('readonly',s=>s.getAll()
 /* ---------- state ---------- */
 const paint=$('#paint'),line=$('#line'),wrap=$('#wrap');
 const pc=paint.getContext('2d',{willReadFrequently:true}),lc=line.getContext('2d',{willReadFrequently:true});
-const COLORS=['#e53935','#fb8c00','#fdd835','#9ccc65','#2e7d32','#26c6da','#1e88e5','#8e24aa','#ec407a','#ffcc99','#795548','#212121',   // these 12 have a big button, the others are in the box
+const COLORS=['#e53935','#fb8c00','#fdd835','#9ccc65','#2e7d32','#26c6da','#1e88e5','#8e24aa','#ec407a','#ffcc99','#795548','#212121',
   '#ffffff','#9e9e9e','#ffb3c7','#90caf9','#c5a3ff','#a5f0c5','#8e1b1b','#1a2f7a','#fbe0cc','#d8a070','#a86b42','#5a3520'];
-const TOOLS=[['crayon','🖍️'],['marker','🖊️'],['water','💧'],['rainbow','🌈'],['sparkle','✨'],['stamp',''],['fill','🪣'],['eraser','🧽']];
+const TOOLS=[['crayon','🖍️'],['marker','🖊️'],['water','💧'],['rainbow','🌈'],['sparkle','✨'],['fill','🪣']];
+const FAVS=['#e53935','#fdd835','#2e7d32','#1e88e5','#ec407a','#212121'];   // on the bar itself, where there is room
 const STAMPS={heart:'M50 92 C-20 45 5 5 32 8 Q45 10 50 25 Q55 10 68 8 C95 5 120 45 50 92 Z',
   star:'M50 3 L64 35 L98 38 L72 61 L80 95 L50 77 L20 95 L28 61 L2 38 L36 35 Z',
   paw:'M50 48 C68 48 84 68 80 82 C76 96 62 88 50 88 C38 88 24 96 20 82 C16 68 32 48 50 48 Z M4 42 a11 14 0 1 0 22 0 a11 14 0 1 0 -22 0 Z M27 20 a11 15 0 1 0 22 0 a11 15 0 1 0 -22 0 Z M51 20 a11 15 0 1 0 22 0 a11 15 0 1 0 -22 0 Z M74 42 a11 14 0 1 0 22 0 a11 14 0 1 0 -22 0 Z',
   flower:[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3,x=(50+31*Math.sin(a)).toFixed(1),y=(50-31*Math.cos(a)).toFixed(1);return`M${x-17} ${y} a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z`}).join(' ')+' M39 50 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z'};
 const stampSvg=n=>`<svg class="ic" viewBox="0 0 100 100"><path d="${STAMPS[n]}"/></svg>`;
 const SIZES=[[10,8],[20,14],[38,22],[64,32]];
-let color=COLORS[0],tool='marker',sizeIdx=1,cur='home',lineAlpha=null,glitter=false,stampNow='heart',paper='#ffffff',dry=null,artId=null,dirty=false,view=null,artPage='';
+let PW=W,PH=H,fresh=false;   // size of the paper; fresh: a new drawing with nothing on it yet
+let color=COLORS[0],tool='marker',brush=tool,sizeIdx=1,cur='home',lineAlpha=null,glitter=false,stampNow='heart',paper='#ffffff',dry=null,artId=null,dirty=false,view=null,artPage='';
 const hist=[],ptrs=new Map();
 
 /* ---------- screens ---------- */
@@ -604,31 +598,37 @@ function hold(el,fn){
 hold($('#delArt'),async()=>{await dbDel(view.id);go('art')});
 $('#editArt').onclick=()=>openEditor(PAGES.findIndex(p=>p.n===view.page),view);
 hold($('#grown'),()=>{grown=!grown;drawWho()});
-hold($('#clear'),()=>{snapshot();dry=null;pc.clearRect(0,0,W,H)});
 $('#undo').onclick=()=>{const h=hist.pop();if(h){pc.putImageData(h,0,0);dry=null;dirty=true}};
 
 /* ---------- toolbar ---------- */
 function mk(parent,cls,fn,html){const b=document.createElement('button');b.className='btn '+cls;if(html)b.innerHTML=html;b.onclick=fn;parent.append(b);return b}
-const setColor=c=>{color=c;if(tool==='eraser'||tool==='rainbow')tool='marker';shut();mark()};
+const setColor=c=>{color=c;if(tool==='eraser')tool=brush;if(tool==='rainbow')tool='marker';shut();mark()};
 const swatch=(parent,c)=>{const b=mk(parent,'sw',()=>setColor(c));b.style.setProperty('--c',c);b.c=c;return b};
-const swBtns=[...COLORS.slice(0,12).map(c=>swatch($('#colors'),c)),...COLORS.map(c=>swatch($('#colorBox'),c))];
-const paperBtns=['#ffffff','#212121'].map((c,i)=>{const b=mk($('#colorBox'),'page',()=>{setPaper(c);dirty=dirty||!!artId;shut();mark()});b.style.background=c;b.setAttribute('aria-label',i?'Black paper':'White paper');b.c=c;return b});
 const shut=()=>document.querySelectorAll('.box').forEach(b=>b.hidden=true);
 const flip=b=>{const was=b.hidden;shut();b.hidden=!was};
-const toolBtns=TOOLS.map(([t,e])=>mk($('#tools'),'',()=>{tool=t;if(t==='stamp')flip($('#stampBox'));else shut();mark()},e));
-const stampBtns=Object.keys(STAMPS).map(n=>{const b=mk($('#stampBox'),'',()=>{stampNow=n;tool='stamp';shut();mark()},stampSvg(n));b.setAttribute('aria-label',n);b.n=n;return b});
-const glitBtn=mk($('#tools'),'',()=>{glitter=!glitter;if(tool==='eraser')tool='marker';shut();mark()});glitBtn.id='glit';glitBtn.setAttribute('aria-label','Glitter');
-$('#boxBtn').onclick=()=>flip($('#colorBox'));
-const sizeBtns=SIZES.map(([s,d],i)=>mk($('#sizes'),'',()=>{sizeIdx=i;mark()},`<i style="--d:${d}"></i>`));
+const colorBox=$('#colorBox'),toolBox=$('#toolBox');
+const swBtns=[...FAVS.map(c=>swatch($('#favs'),c)),...COLORS.map(c=>swatch(colorBox,c))];
+const glitBtn=mk(colorBox,'wide',()=>{glitter=!glitter;if(tool==='eraser')tool=brush;mark()});glitBtn.id='glit';glitBtn.setAttribute('aria-label','Glitter');
+const paperBtns=['#ffffff','#212121'].map((c,i)=>{const b=mk(colorBox,'wide',()=>{setPaper(c);dirty=dirty||!!artId;shut();mark()});b.style.background=c;b.setAttribute('aria-label',i?'Black paper':'White paper');b.c=c;return b});
+const useTool=(t,n)=>{tool=t;if(n)stampNow=n;shut();mark()};
+const toolBtns=[...TOOLS.map(([t,e])=>{const b=mk(toolBox,'',()=>useTool(t),e);b.setAttribute('aria-label',t);b.t=t;return b}),
+  ...Object.keys(STAMPS).map(n=>{const b=mk(toolBox,'',()=>useTool('stamp',n),stampSvg(n));b.setAttribute('aria-label',n);b.t='stamp';b.n=n;return b})];
+const sizeBtns=SIZES.map(([s,d],i)=>{const b=mk(toolBox,'',()=>{sizeIdx=i;shut();mark()},`<i style="--d:${d}"></i>`);b.setAttribute('aria-label','Size '+(i+1));return b});
+const clearBtn=mk(toolBox,'hold',null,'🗑️');clearBtn.setAttribute('aria-label','Clear');hold(clearBtn,()=>{shut();snapshot();dry=null;pc.clearRect(0,0,PW,PH)});
+$('#colorBtn').onclick=()=>flip(colorBox);
+$('#toolBtn').onclick=()=>{if(tool==='eraser')useTool(brush);flip(toolBox)};
+$('#eraser').onclick=()=>useTool('eraser');
+$('#stage').addEventListener('pointerdown',e=>{if(e.target.id==='stage')shut()});
 function mark(){
-  dry=null;
-  swBtns.forEach(b=>b.classList.toggle('on',b.c===color&&tool!=='eraser'&&tool!=='rainbow'));
-  toolBtns.forEach((b,i)=>b.classList.toggle('on',TOOLS[i][0]===tool));
-  sizeBtns.forEach((b,i)=>b.classList.toggle('on',i===sizeIdx));
-  stampBtns.forEach(b=>b.classList.toggle('on',b.n===stampNow));paperBtns.forEach(b=>b.classList.toggle('on',b.c===paper));
-  toolBtns[TOOLS.findIndex(t=>t[0]==='stamp')].innerHTML=stampSvg(stampNow);
-  glitBtn.classList.toggle('on',glitter);glitBtn.setAttribute('aria-pressed',glitter);glitBtn.style.setProperty('--c',color);
-  $('#boxBtn').style.setProperty('--c',COLORS.indexOf(color)>11?color:'#eee');
+  dry=null;if(tool!=='eraser')brush=tool;
+  const plain=tool!=='eraser'&&tool!=='rainbow',blob=$('.blob');
+  swBtns.forEach(b=>b.classList.toggle('on',b.c===color&&plain));
+  toolBtns.forEach(b=>b.classList.toggle('on',b.t===tool&&(!b.n||b.n===stampNow)));
+  sizeBtns.forEach((b,i)=>b.classList.toggle('on',i===sizeIdx));paperBtns.forEach(b=>b.classList.toggle('on',b.c===paper));
+  glitBtn.classList.toggle('on',glitter);glitBtn.setAttribute('aria-pressed',glitter);$('#editor').classList.toggle('shiny',glitter);
+  $('#editor').style.setProperty('--c',color);blob.classList.toggle('many',brush==='rainbow');
+  $('#toolBtn').innerHTML=brush==='stamp'?stampSvg(stampNow):TOOLS.find(t=>t[0]===brush)[1];
+  $('#toolBtn').classList.toggle('on',tool!=='eraser');$('#eraser').classList.toggle('on',tool==='eraser');
 }
 
 /* ---------- glitter: light and dark grains laid over any color, always at the same spots of the page ---------- */
@@ -639,41 +639,44 @@ const GR=256,grainAt=new Int8Array(GR*GR),grainCv=document.createElement('canvas
     const x=rnd(GR),y=rnd(GR),r=rnd(5)?1:2,up=rnd(5)<3,a=up?90+rnd(165):40+rnd(90);let free=true;each(x,y,r+2,i=>{if(grainAt[i])free=false});
     if(free)each(x,y,r,i=>{grainAt[i]=up?1:-1;o.data.set(up?[255,255,255,a]:[0,0,0,a],i*4)})}
   g.putImageData(o,0,0);
-  $('#glit').style.backgroundImage=`url(${grainCv.toDataURL()})` }
+  $('#editor').style.setProperty('--grain',`url(${grainCv.toDataURL()})`) }
 const grain=pc.createPattern(grainCv,'repeat');
 function ink(g,style,draw){g.fillStyle=g.strokeStyle=style;draw();if(glitter&&tool!=='eraser'){g.fillStyle=g.strokeStyle=grain;draw()}}
-function twinkle(x,y){const i=document.createElement('i');i.className='tw';i.style.left=x/W*100+'%';i.style.top=y/H*100+'%';i.onanimationend=()=>i.remove();wrap.append(i)}
+function twinkle(x,y){const i=document.createElement('i');i.className='tw';i.style.left=x/PW*100+'%';i.style.top=y/PH*100+'%';i.onanimationend=()=>i.remove();wrap.append(i)}
 mark();
 
 /* ---------- editor ---------- */
+function setSize(w,h){PW=w;PH=h;[paint,line,wet.canvas].forEach(c=>{c.width=w;c.height=h})}   // this also empties them
 function fitStage(){
-  const s=$('#stage'),k=Math.min((s.clientWidth-20)/W,(s.clientHeight-20)/H);
-  if(k>0){wrap.style.width=W*k+'px';wrap.style.height=H*k+'px'}
+  const s=$('#stage'),w=s.clientWidth-12,h=s.clientHeight-12;if(w<=0||h<=0)return;
+  if(fresh){const q=Math.min(2.2,Math.max(1/2.2,w/h));setSize(Math.round(Math.sqrt(W*H*q)),Math.round(Math.sqrt(W*H/q)))}   // a new drawing takes the shape of the screen, and keeps it
+  const k=Math.min(w/PW,h/PH);
+  wrap.style.width=PW*k+'px';wrap.style.height=PH*k+'px';
 }
 addEventListener('resize',fitStage);
 
 // the paper lies under the paint, so it can be changed at any time; the lines of a coloring page turn white on black paper
-function setPaper(c){paper=c;wrap.style.background=c;lc.globalCompositeOperation='source-in';lc.fillStyle=c==='#ffffff'?'#000':'#fff';lc.fillRect(0,0,W,H);lc.globalCompositeOperation='source-over'}
+function setPaper(c){paper=c;wrap.style.background=c;lc.globalCompositeOperation='source-in';lc.fillStyle=c==='#ffffff'?'#000':'#fff';lc.fillRect(0,0,PW,PH);lc.globalCompositeOperation='source-over'}
 function loadLine(p){return new Promise(ok=>{const img=new Image();img.onload=()=>{
-  const t=document.createElement('canvas');t.width=W;t.height=H;const c=t.getContext('2d');
-  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.drawImage(img,0,0,W,H);
-  const d=c.getImageData(0,0,W,H).data,a=new Uint8Array(W*H),o=lc.createImageData(W,H);
+  const t=document.createElement('canvas');t.width=PW;t.height=PH;const c=t.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,PW,PH);c.drawImage(img,0,0,PW,PH);
+  const d=c.getImageData(0,0,PW,PH).data,a=new Uint8Array(PW*PH),o=lc.createImageData(PW,PH);
   for(let i=0;i<a.length;i++){a[i]=255-d[i*4];o.data[i*4+3]=a[i]}   // darkness becomes line opacity
   lc.putImageData(o,0,0);lineAlpha=a;ok()};img.src=svgUri(p.b)})}
 
 async function openEditor(i,art){   // art: a saved picture to go on with
   let old;try{old=art&&await createImageBitmap(art.paint||art.blob)}catch(e){return toast("Couldn't open")}
   hist.length=0;artId=null;dirty=false;lineAlpha=null;artPage=PAGES[i]?.n||'';
-  shut();pc.clearRect(0,0,W,H);lc.clearRect(0,0,W,H);
-  if(old)pc.drawImage(old,0,0,W,H);
+  shut();fresh=i<0&&!art;setSize(old?.width||W,old?.height||H);
+  if(old)pc.drawImage(old,0,0,PW,PH);
   if(art?.page!==undefined&&!art.paper){   // drawn before there was a choice of paper: its white is the paper
-    const o=pc.getImageData(0,0,W,H),d=o.data;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]===765)d[i+3]=0;pc.putImageData(o,0,0)}
+    const o=pc.getImageData(0,0,PW,PH),d=o.data;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]===765)d[i+3]=0;pc.putImageData(o,0,0)}
   if(art?.page!==undefined)artId=art.id;   // puzzles and older pictures have no page: they stay, and a copy is drawn on
   if(i>=0)await loadLine(PAGES[i]);
   setPaper(art?.paper||'#ffffff');mark();
   show('editor');
 }
-function snapshot(){hist.push(pc.getImageData(0,0,W,H));if(hist.length>10)hist.shift();dirty=true}
+function snapshot(){fresh=false;hist.push(pc.getImageData(0,0,PW,PH));if(hist.length>10)hist.shift();dirty=true}
 
 let saving=Promise.resolve();
 function saveNow(){return saving=saving.then(saveArtwork)}   // one at a time, or a new picture is stored twice
@@ -681,8 +684,8 @@ async function saveArtwork(){
   if(cur!=='editor'||!dirty)return;
   dirty=false;   // strokes made while this is saving count as new
   try{
-    const t=document.createElement('canvas');t.width=W;t.height=H;const c=t.getContext('2d');
-    c.fillStyle=paper;c.fillRect(0,0,W,H);c.drawImage(paint,0,0);c.drawImage(line,0,0);
+    const t=document.createElement('canvas');t.width=PW;t.height=PH;const c=t.getContext('2d');
+    c.fillStyle=paper;c.fillRect(0,0,PW,PH);c.drawImage(paint,0,0);c.drawImage(line,0,0);
     const png=v=>new Promise((ok,no)=>v.toBlob(b=>b?ok(b):no(),'image/png'));
     const rec={t:Date.now(),kid,page:artPage,paper};if(artId)rec.id=artId;
     [rec.blob,rec.paint]=await Promise.all([png(t),png(paint)]);   // paint: the colors without the lines and the paper
@@ -691,14 +694,14 @@ async function saveArtwork(){
 }
 
 /* ---------- drawing ---------- */
-const pos=e=>{const r=paint.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+const pos=e=>{const r=paint.getBoundingClientRect();return[(e.clientX-r.left)*PW/r.width,(e.clientY-r.top)*PH/r.height]};
 function sparkle(x,y,r){ink(pc,color,()=>{pc.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,k=i%2?r*.28:r;pc.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k)}pc.closePath();pc.fill()})}
-const stroke=(g,sz,s,x,y)=>{g.lineWidth=sz;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(s.x,s.y);g.lineTo(x,y);g.stroke()};
+const stroke=(g,sz,s,x,y)=>{g.lineWidth=sz;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(s.x,s.y);g.lineTo(x+.01,y);g.stroke()};   // .01: a tap is a line without length, which would not be drawn
 // watercolor: wet = where this stroke has been. It is laid see-through over the picture from before the stroke, so a stroke is even and colors mix where strokes cross
-const wet=(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d',{willReadFrequently:true})})();
+const wet=(()=>{const c=document.createElement('canvas');c.width=PW;c.height=PH;return c.getContext('2d',{willReadFrequently:true})})();
 function waterTo(s,x,y,sz){
-  if(!dry){dry=pc.getImageData(0,0,W,H);wet.clearRect(0,0,W,H)}
-  const l=Math.max(0,Math.floor(Math.min(s.x,x)-sz/2-2)),t=Math.max(0,Math.floor(Math.min(s.y,y)-sz/2-2)),w=Math.min(W,Math.ceil(Math.max(s.x,x)+sz/2+2))-l,h=Math.min(H,Math.ceil(Math.max(s.y,y)+sz/2+2))-t;
+  if(!dry){dry=pc.getImageData(0,0,PW,PH);wet.clearRect(0,0,PW,PH)}
+  const l=Math.max(0,Math.floor(Math.min(s.x,x)-sz/2-2)),t=Math.max(0,Math.floor(Math.min(s.y,y)-sz/2-2)),w=Math.min(PW,Math.ceil(Math.max(s.x,x)+sz/2+2))-l,h=Math.min(PH,Math.ceil(Math.max(s.y,y)+sz/2+2))-t;
   if(w<=0||h<=0)return;
   ink(wet,color,()=>stroke(wet,sz,s,x,y));pc.putImageData(dry,0,0,l,t,w,h);
   pc.save();pc.globalAlpha=paper==='#ffffff'?.5:.65;pc.globalCompositeOperation=color==='#ffffff'?'source-over':paper==='#ffffff'?'multiply':'screen';   // white would vanish in multiply
@@ -730,33 +733,33 @@ function seg(s,x,y){
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function fill(x,y){
   x|=0;y|=0;
-  const img=pc.getImageData(0,0,W,H),d=img.data;let bar;
+  const img=pc.getImageData(0,0,PW,PH),d=img.data;let bar;
   if(lineAlpha){                                   // coloring page: lines are the walls
-    if(lineAlpha[y*W+x]>127){                      // tapped on a line: use the closest open spot
+    if(lineAlpha[y*PW+x]>127){                      // tapped on a line: use the closest open spot
       let f=null;for(let r=1;r<=14&&!f;r++)for(const[dx,dy]of[[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,-r],[r,-r],[-r,r]]){
-        const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&lineAlpha[ny*W+nx]<=127){f=[nx,ny];break}}
+        const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<PW&&ny<PH&&lineAlpha[ny*PW+nx]<=127){f=[nx,ny];break}}
       if(!f)return;[x,y]=f;
     }
     bar=i=>lineAlpha[i]>127;
   }else{                                           // free drawing: walls are strokes of another color
     const P=hex(paper),v=(i,k)=>P[k]+(d[i*4+k]-P[k])*d[i*4+3]/255;   // the color as seen on the paper
-    const kind=i=>grainAt[(i/W|0)%GR*GR+i%W%GR];
-    let o=y*W+x;for(let n=1;kind(o)&&n<9;n++)for(const m of[o-n,o+n])if(m>=0&&m<W*H&&!kind(m)){o=m;break}   // next to a grain, not on it
+    const kind=i=>grainAt[(i/PW|0)%GR*GR+i%PW%GR];
+    let o=y*PW+x;for(let n=1;kind(o)&&n<9;n++)for(const m of[o-n,o+n])if(m>=0&&m<PW*PH&&!kind(m)){o=m;break}   // next to a grain, not on it
     const c=[0,1,2].map(k=>v(o,k)),off=i=>Math.abs(v(i,0)-c[0])+Math.abs(v(i,1)-c[1])+Math.abs(v(i,2)-c[2]);
     const isGrain=i=>{const s=kind(i);return s&&[0,1,2].every(k=>s>0?v(i,k)>c[k]-12:v(i,k)<c[k]+12&&v(i,k)>c[k]*.45-12)};   // lighter, or up to half darker, than the color around it
-    let all=0,lit=0;for(let b=Math.max(0,y-12);b<Math.min(H,y+13);b++)for(let a=Math.max(0,x-12);a<Math.min(W,x+13);a++){const i=b*W+a;if(kind(i)){all++;if(off(i)>20&&isGrain(i))lit++}}
+    let all=0,lit=0;for(let b=Math.max(0,y-12);b<Math.min(PH,y+13);b++)for(let a=Math.max(0,x-12);a<Math.min(PW,x+13);a++){const i=b*PW+a;if(kind(i)){all++;if(off(i)>20&&isGrain(i))lit++}}
     const shiny=lit>all*.15;   // tapped on glitter: its grains are no walls
     bar=i=>off(i)>120&&!(shiny&&isGrain(i));
   }
   snapshot();
-  const[R,G,B]=hex(color),seen=new Uint8Array(W*H),stack=new Int32Array(W*H);let sp=0;
+  const[R,G,B]=hex(color),seen=new Uint8Array(PW*PH),stack=new Int32Array(PW*PH);let sp=0;
   const push=n=>{if(!seen[n]&&!bar(n)){seen[n]=1;stack[sp++]=n}};
-  seen[y*W+x]=1;stack[sp++]=y*W+x;
-  while(sp){const i=stack[--sp],px=i%W;
-    if(px>0)push(i-1);if(px<W-1)push(i+1);if(i>=W)push(i-W);if(i<W*H-W)push(i+W)}
+  seen[y*PW+x]=1;stack[sp++]=y*PW+x;
+  while(sp){const i=stack[--sp],px=i%PW;
+    if(px>0)push(i-1);if(px<PW-1)push(i+1);if(i>=PW)push(i-PW);if(i<PW*PH-PW)push(i+PW)}
   const gd=glitter&&grainCv.getContext('2d').getImageData(0,0,GR,GR).data;   // painted afterwards: bar() still reads the old colors
   for(let i=0,j=0;i<seen.length;i++,j+=4)if(seen[i]){
-    const g=gd?((i/W|0)%GR*GR+i%W%GR)*4:0,a=gd?gd[g+3]/255:0,w=gd?gd[g]:0;
+    const g=gd?((i/PW|0)%GR*GR+i%PW%GR)*4:0,a=gd?gd[g+3]/255:0,w=gd?gd[g]:0;
     d[j]=R+(w-R)*a;d[j+1]=G+(w-G)*a;d[j+2]=B+(w-B)*a;d[j+3]=255}
   pc.putImageData(img,0,0);
   if(glitter)for(let i=0;i<5;i++)twinkle(x+(Math.random()-.5)*160,y+(Math.random()-.5)*160);

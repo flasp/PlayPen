@@ -143,7 +143,7 @@ with sync_playwright() as p:
         # drawings: undo after a save is kept, saves at the same time make one picture, a colored page opens again with its lines apart
         art = lambda: pg.evaluate('dbAll().then(a=>a.length)'); home = '#panel [data-go=home]'; pg.click('#gallery [data-go=home]')
         def stroke(y): r = pg.locator('#wrap').bounding_box(); pg.mouse.move(r['x'] + r['width'] * .3, r['y'] + r['height'] * y); pg.mouse.down(); pg.mouse.move(r['x'] + r['width'] * .6, r['y'] + r['height'] * y, steps=4); pg.mouse.up()
-        look = "[...pc.getImageData(0,0,W,H).data].reduce((n,v,i)=>n+(i%4===3&&v>0),0)"
+        look = "[...pc.getImageData(0,0,PW,PH).data].reduce((n,v,i)=>n+(i%4===3&&v>0),0)"
         pg.click('[data-go=color]'); pg.locator('#pickGrid .card').nth(5).click(); pg.locator('#editor').wait_for(); stroke(.3); one = pg.evaluate(look); stroke(.6)
         pg.evaluate('Promise.all([saveNow(),saveNow()]).then(()=>0)'); assert art() == 51 + toys, 'saved twice'
         pg.click('#undo'); pg.click(home); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).click(); assert fits('#viewer header .btn'); shot('viewer'); pg.click('#editArt'); pg.locator('#editor').wait_for()

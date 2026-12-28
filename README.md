@@ -33,5 +33,5 @@ Open https://flasp.github.io/PlayPen/ on any phone, tablet or computer. It also 
 - The firetruck game is `rescue.js`, with the shapes of `toys.js`. Nothing is timed and nothing can be lost.
 - The bubble game is `bubbles.js`. `python3 tests/bubbles.py` plays only this game.
 - The bakery game is `bakery.js`; its pictures, machines and levels are lists at the top.
-- Draw and Color share their tools: 12 big colors and 12 more behind 🎨, with white or black paper; glitter works with every brush and the bucket; watercolor mixes where strokes cross; stamps go one per tap. The paint is saved apart from the paper, so the paper can be changed later. `python3 tests/draw.py` checks only this.
+- Draw and Color share their tools: one slim bar with a color button (24 colors, glitter, white or black paper) and a brush button (brushes, stamps, bucket, sizes, clear), plus 6 favorite colors where there is room; a new drawing takes the shape of the screen; glitter works with every brush and the bucket; watercolor mixes where strokes cross; stamps go one per tap. The paint is saved apart from the paper, so the paper can be changed later. `python3 tests/draw.py` checks only this.
 - `python3 tests/check.py` plays every puzzle to the end.

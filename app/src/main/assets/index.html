@@ -62,43 +62,45 @@ header h2{margin:0;font-size:28px;flex:1}
 
 /* editor */
 #editor{background:#ddd;flex-direction:column-reverse}
-#panel{background:#fff;padding:10px;display:flex;gap:10px;overflow:auto;flex-shrink:0}
-.grp{display:grid;gap:8px;align-content:start}
 #stage{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
 #wrap{position:relative;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);border-radius:10px;overflow:hidden;touch-action:none}
 #wrap canvas{position:absolute;inset:0;width:100%;height:100%}
 #line{pointer-events:none}
 #wrap .tw{position:absolute;margin:-22px;width:44px;height:44px;pointer-events:none;background:radial-gradient(#fff 12%,transparent 60%);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:tw .7s both}
 @keyframes tw{0%,100%{transform:scale(0) rotate(0)}40%{transform:scale(1) rotate(40deg)}}
-#glit{background:var(--c) 0 0/150px}
-#boxBtn{background:var(--c,#eee)}
 #stage{position:relative}
-.box{position:absolute;z-index:3;left:10px;bottom:10px;padding:12px;border-radius:20px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4);display:grid;gap:8px;--b:min(68px,calc((100vw - 90px)/6),calc((100vh - 90px)/5));grid-template-columns:repeat(6,var(--b))}
+/* one slim bar: at the bottom of an upright screen, else on the left. --k buttons, as big as fits */
+#panel{--k:9;--gap:8px;--b:min(var(--max),calc((var(--len) - 2*var(--pad) - (var(--k) - 1)*var(--gap))/var(--k)));background:#fff;padding:var(--pad);display:flex;gap:var(--gap);flex-shrink:0;--max:64px;--pad:10px;--len:100vw}
+#panel .btn{width:var(--b);height:var(--b);font-size:calc(var(--b)*.52);flex-shrink:0}
+#panel [data-go]{margin-left:auto}
+.blob{width:82%;height:82%;border-radius:50% 46% 52% 48%;background:var(--c);box-shadow:0 0 0 2px rgba(0,0,0,.3)}
+.wave{width:84%;height:84%;background:var(--c);-webkit-mask:var(--wave) center/contain no-repeat;mask:var(--wave) center/contain no-repeat}
+.wave.glitter{background:var(--grain) 0 0/110px,var(--c)}
+svg.wave{background:none;-webkit-mask:none;mask:none;overflow:visible;stroke:var(--one);stroke-width:17;fill:none;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--one)) drop-shadow(0 0 5px var(--one))}
+svg.wave path+path{stroke:#fff;stroke-width:6}
+.box{position:absolute;z-index:3;left:8px;bottom:8px;padding:12px;border-radius:20px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4);display:grid;gap:8px;--b:min(68px,calc((100vw - 90px)/6),calc((100vh - 90px)/5));grid-template-columns:repeat(6,var(--b))}
 .box[hidden]{display:none}
 .box .btn{width:var(--b);height:var(--b)}
-.box .page{grid-column:span 3;width:auto;border-color:#bbb}
-.box .page.on{border-color:#fb8c00;transform:none}
-#stampBox{--b:min(96px,calc((100vw - 80px)/4));grid-template-columns:repeat(4,var(--b))}
+.box .wide{grid-column:span 2;width:auto;border-color:#bbb}
+.box .wide.on{border-color:#fb8c00;transform:none}
+#toolBox{--b:min(76px,calc((100vw - 82px)/5));grid-template-columns:repeat(5,var(--b))}
+#wayBtn[hidden]{display:none}
+#axes{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:#8886;stroke-width:.25;stroke-dasharray:1.5 1.5}
+:is([data-way=two],[data-way=six]) #axes{display:block}
+[data-way=two] #axes path+path{display:none}
+[data-way=spiral] #wrap{clip-path:circle()}
+#live{pointer-events:none}
+#sizeBox,#kindBox,#wayBox{--b:min(84px,calc((100vw - 82px)/var(--n)));grid-template-columns:repeat(var(--n),var(--b))}
+#sizeBox{--n:4}
+#kindBox{--n:3}
+#wayBox{--n:5}
 .ic{width:66%;height:66%;fill:#ec407a}
+@media (max-width:599px),(max-height:579px){#panel{--max:56px;--pad:4px;--gap:2px}}
 @media (orientation:landscape){
   #editor{flex-direction:row}
-  /* button size = what fits the screen height: --n columns, --rows rows, --fx = padding and gaps */
-  #panel{--n:3;--rows:9;--fx:90px;--b:min(64px,calc((100vh - var(--fx))/var(--rows)));flex-direction:column;flex-shrink:0;width:calc(var(--n)*var(--b) + (var(--n) - 1)*8px + 20px)}
-  .grp{width:100%}
-  #colors,#tools{grid-template-columns:repeat(var(--n),1fr)}
-  #acts{grid-template-columns:repeat(4,1fr)}
-  #sizes{grid-template-columns:repeat(4,1fr)}
-  .grp .btn{width:100%;height:var(--b);font-size:calc(var(--b)*.5)}
-}
-@media (orientation:landscape) and (max-height:560px){
-  #panel{--n:5;--rows:7;--fx:80px}
-}
-@media (orientation:portrait){
-  #panel{flex-wrap:wrap;justify-content:center;align-content:flex-start;max-height:50vh}
-  #colors,#tools{grid-template-columns:repeat(6,56px)}
-  #sizes{grid-template-columns:repeat(4,56px)}
-  #acts{grid-template-columns:repeat(4,56px)}
-  .grp .btn{width:56px;height:56px;font-size:26px}
+  #panel{--len:100vh;flex-direction:column}
+  #panel [data-go]{margin:auto 0 0}
+  .box{bottom:auto}
 }
 #toast{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);background:#222;color:#fff;padding:14px 26px;border-radius:30px;font-size:22px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
 #toast.on{opacity:.95}
@@ -394,18 +396,18 @@ header h2{margin:0;font-size:28px;flex:1}
 
 <section id="editor" class="screen" hidden>
   <div id="panel">
-    <div class="grp" id="colors"></div>
-    <div class="grp" id="tools"></div>
-    <div class="grp" id="sizes"></div>
-    <div class="grp" id="acts">
-      <button class="btn" id="boxBtn" aria-label="More colors and paper">🎨</button>
-      <button class="btn" data-go="home" aria-label="Home">🏠</button>
-      <button class="btn" id="undo" aria-label="Undo">↩️</button>
-      <button class="btn hold" id="clear" aria-label="Clear">🗑️</button>
-    </div>
+    <button class="btn" id="colorBtn" aria-label="Colors and paper"><span class="blob"></span></button>
+    <button class="btn" id="toolBtn" aria-label="Brushes and stamps"></button>
+    <button class="btn" id="sizeBtn" aria-label="Size"><i></i></button>
+    <button class="btn" id="kindBtn" aria-label="Color type"></button>
+    <button class="btn" id="wayBtn" aria-label="Way to draw"></button>
+    <button class="btn" id="eraser" aria-label="Eraser">🧽</button>
+    <button class="btn" id="undo" aria-label="Undo">↩️</button>
+    <button class="btn hold" id="clear" aria-label="Clear">🗑️</button>
+    <button class="btn" data-go="home" aria-label="Home">🏠</button>
   </div>
-  <div id="stage"><div id="wrap"><canvas id="paint" width="1600" height="1000"></canvas><canvas id="line" width="1600" height="1000"></canvas></div>
-    <div class="box" id="colorBox" hidden></div><div class="box" id="stampBox" hidden></div></div>
+  <div id="stage"><div id="wrap"><canvas id="paint" width="1600" height="1000"></canvas><canvas id="live"></canvas><canvas id="line" width="1600" height="1000"></canvas><svg id="axes" viewBox="-50 -50 100 100" preserveAspectRatio="xMidYMid slice"><path d="M0-90V90M-156 0H156"/><path d="M-52-90L52 90M-156-90L156 90M-156 90L156-90M-52 90L52-90"/></svg></div>
+    <div class="box" id="colorBox" hidden></div><div class="box" id="toolBox" hidden></div><div class="box" id="sizeBox" hidden></div><div class="box" id="kindBox" hidden></div><div class="box" id="wayBox" hidden></div></div>
 </section>
 
 <section id="nums" class="screen mode" hidden>
@@ -599,16 +601,20 @@ const dbPut=r=>tx('readwrite',s=>s.put(r)),dbAll=()=>tx('readonly',s=>s.getAll()
 /* ---------- state ---------- */
 const paint=$('#paint'),line=$('#line'),wrap=$('#wrap');
 const pc=paint.getContext('2d',{willReadFrequently:true}),lc=line.getContext('2d',{willReadFrequently:true});
-const COLORS=['#e53935','#fb8c00','#fdd835','#9ccc65','#2e7d32','#26c6da','#1e88e5','#8e24aa','#ec407a','#ffcc99','#795548','#212121',   // these 12 have a big button, the others are in the box
+const COLORS=['#e53935','#fb8c00','#fdd835','#9ccc65','#2e7d32','#26c6da','#1e88e5','#8e24aa','#ec407a','#ffcc99','#795548','#212121',
   '#ffffff','#9e9e9e','#ffb3c7','#90caf9','#c5a3ff','#a5f0c5','#8e1b1b','#1a2f7a','#fbe0cc','#d8a070','#a86b42','#5a3520'];
-const TOOLS=[['crayon','🖍️'],['marker','🖊️'],['water','💧'],['rainbow','🌈'],['sparkle','✨'],['stamp',''],['fill','🪣'],['eraser','🧽']];
+const TOOLS=[['crayon','🖍️'],['marker','🖊️'],['water','💧'],['sparkle','✨'],['fill','🪣']];
+const WAVE='M14 66 C26 14 44 14 50 50 S74 86 86 34';
 const STAMPS={heart:'M50 92 C-20 45 5 5 32 8 Q45 10 50 25 Q55 10 68 8 C95 5 120 45 50 92 Z',
   star:'M50 3 L64 35 L98 38 L72 61 L80 95 L50 77 L20 95 L28 61 L2 38 L36 35 Z',
   paw:'M50 48 C68 48 84 68 80 82 C76 96 62 88 50 88 C38 88 24 96 20 82 C16 68 32 48 50 48 Z M4 42 a11 14 0 1 0 22 0 a11 14 0 1 0 -22 0 Z M27 20 a11 15 0 1 0 22 0 a11 15 0 1 0 -22 0 Z M51 20 a11 15 0 1 0 22 0 a11 15 0 1 0 -22 0 Z M74 42 a11 14 0 1 0 22 0 a11 14 0 1 0 -22 0 Z',
   flower:[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3,x=(50+31*Math.sin(a)).toFixed(1),y=(50-31*Math.cos(a)).toFixed(1);return`M${x-17} ${y} a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z`}).join(' ')+' M39 50 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z'};
 const stampSvg=n=>`<svg class="ic" viewBox="0 0 100 100"><path d="${STAMPS[n]}"/></svg>`;
+const WAYS=[['normal','✏️','Normal'],['two','🦋','2 axes'],['six','❄️','6 axes'],['spiral','🌀','Spiral'],['vanish','💨','Disappearing']];
+const BOW='linear-gradient(135deg,#f33,#f90,#fe0,#3d3,#2cf,#46f,#c4f)';   // the color 'rainbow', on buttons
 const SIZES=[[10,8],[20,14],[38,22],[64,32]];
-let color=COLORS[0],tool='marker',sizeIdx=1,cur='home',lineAlpha=null,glitter=false,stampNow='heart',paper='#ffffff',dry=null,artId=null,dirty=false,view=null,artPage='';
+let paperZoom=1,paperTurn=0,PW=W,PH=H,fresh=false;   // size of the paper; fresh: a new drawing with nothing on it yet
+let color=COLORS[0],tool='marker',brush=tool,sizeIdx=1,cur='home',lineAlpha=null,colorKind='flat',way='normal',stampNow='heart',paper='#ffffff',dry=null,artId=null,dirty=false,view=null,artPage='';
 const hist=[],ptrs=new Map();
 
 /* ---------- screens ---------- */
@@ -690,31 +696,47 @@ function hold(el,fn){
 hold($('#delArt'),async()=>{await dbDel(view.id);go('art')});
 $('#editArt').onclick=()=>openEditor(PAGES.findIndex(p=>p.n===view.page),view);
 hold($('#grown'),()=>{grown=!grown;drawWho()});
-hold($('#clear'),()=>{snapshot();dry=null;pc.clearRect(0,0,W,H)});
 $('#undo').onclick=()=>{const h=hist.pop();if(h){pc.putImageData(h,0,0);dry=null;dirty=true}};
 
 /* ---------- toolbar ---------- */
 function mk(parent,cls,fn,html){const b=document.createElement('button');b.className='btn '+cls;if(html)b.innerHTML=html;b.onclick=fn;parent.append(b);return b}
-const setColor=c=>{color=c;if(tool==='eraser'||tool==='rainbow')tool='marker';shut();mark()};
+const setColor=c=>{color=c;if(tool==='eraser')tool=brush;shut();mark()};
 const swatch=(parent,c)=>{const b=mk(parent,'sw',()=>setColor(c));b.style.setProperty('--c',c);b.c=c;return b};
-const swBtns=[...COLORS.slice(0,12).map(c=>swatch($('#colors'),c)),...COLORS.map(c=>swatch($('#colorBox'),c))];
-const paperBtns=['#ffffff','#212121'].map((c,i)=>{const b=mk($('#colorBox'),'page',()=>{setPaper(c);dirty=dirty||!!artId;shut();mark()});b.style.background=c;b.setAttribute('aria-label',i?'Black paper':'White paper');b.c=c;return b});
 const shut=()=>document.querySelectorAll('.box').forEach(b=>b.hidden=true);
-const flip=b=>{const was=b.hidden;shut();b.hidden=!was};
-const toolBtns=TOOLS.map(([t,e])=>mk($('#tools'),'',()=>{tool=t;if(t==='stamp')flip($('#stampBox'));else shut();mark()},e));
-const stampBtns=Object.keys(STAMPS).map(n=>{const b=mk($('#stampBox'),'',()=>{stampNow=n;tool='stamp';shut();mark()},stampSvg(n));b.setAttribute('aria-label',n);b.n=n;return b});
-const glitBtn=mk($('#tools'),'',()=>{glitter=!glitter;if(tool==='eraser')tool='marker';shut();mark()});glitBtn.id='glit';glitBtn.setAttribute('aria-label','Glitter');
-$('#boxBtn').onclick=()=>flip($('#colorBox'));
-const sizeBtns=SIZES.map(([s,d],i)=>mk($('#sizes'),'',()=>{sizeIdx=i;mark()},`<i style="--d:${d}"></i>`));
+function flip(id){   // opens the box beside its button, or closes it
+  const b=$(`#${id}Box`),e=$(`#${id}Btn`),was=b.hidden,st=$('#stage');shut();b.hidden=!was;if(!was)return;
+  const side=st.offsetLeft>0,at=(o,box,room)=>Math.max(8,Math.min(o,room-box-8))+'px';
+  b.style.top=side?at(e.offsetTop,b.offsetHeight,st.clientHeight):'';b.style.left=side?'':at(e.offsetLeft,b.offsetWidth,st.clientWidth);
+}
+const colorBox=$('#colorBox'),toolBox=$('#toolBox');
+const swBtns=[...COLORS.map(c=>swatch(colorBox,c))];
+const waveOf=k=>k==='neon'?`<svg class="wave" viewBox="0 0 100 100"><path d="${WAVE}"/><path d="${WAVE}"/></svg>`:`<span class="wave ${k}"></span>`;
+const kindBtns=['flat','glitter','neon'].map(k=>{const b=mk($('#kindBox'),'',()=>{colorKind=k;if(tool==='eraser')tool=brush;shut();mark()},waveOf(k));b.setAttribute('aria-label',k);b.k=k;return b});
+const bowBtn=swatch(colorBox,'rainbow');bowBtn.style.setProperty('--c',BOW);bowBtn.classList.add('wide');bowBtn.setAttribute('aria-label','Rainbow');swBtns.push(bowBtn);
+const paperBtns=['#ffffff','#212121'].map((c,i)=>{const b=mk(colorBox,'wide',()=>{setPaper(c);dirty=dirty||!!artId;shut();mark()});b.style.background=c;b.setAttribute('aria-label',i?'Black paper':'White paper');b.c=c;return b});
+const useTool=(t,n)=>{tool=t;if(n)stampNow=n;shut();mark()};
+const toolBtns=[...TOOLS.map(([t,e])=>{const b=mk(toolBox,'',()=>useTool(t),e);b.setAttribute('aria-label',t);b.t=t;return b}),
+  ...Object.keys(STAMPS).map(n=>{const b=mk(toolBox,'',()=>useTool('stamp',n),stampSvg(n));b.setAttribute('aria-label',n);b.t='stamp';b.n=n;return b})];
+const wayBtns=WAYS.map(([w,e,n])=>{const b=mk($('#wayBox'),'',()=>{setWay(w);shut();mark()},e);b.setAttribute('aria-label',n);b.w=w;return b});
+const sizeBtns=SIZES.map(([s,d],i)=>{const b=mk($('#sizeBox'),'',()=>{sizeIdx=i;shut();mark()},`<i style="--d:${d}"></i>`);b.setAttribute('aria-label','Size '+(i+1));return b});
+hold($('#clear'),()=>{shut();snapshot();dry=null;pc.clearRect(0,0,PW,PH)});
+for(const id of['color','size','kind','way'])$(`#${id}Btn`).onclick=()=>flip(id);
+$('#editor').style.setProperty('--wave',`url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="${WAVE}" fill="none" stroke="#000" stroke-width="17" stroke-linecap="round"/></svg>`)}')`);
+$('#toolBtn').onclick=()=>{if(tool==='eraser')useTool(brush);flip('tool')};
+$('#eraser').onclick=()=>useTool('eraser');
+$('#stage').addEventListener('pointerdown',e=>{if(e.target.id==='stage')shut()});
 function mark(){
-  dry=null;
-  swBtns.forEach(b=>b.classList.toggle('on',b.c===color&&tool!=='eraser'&&tool!=='rainbow'));
-  toolBtns.forEach((b,i)=>b.classList.toggle('on',TOOLS[i][0]===tool));
-  sizeBtns.forEach((b,i)=>b.classList.toggle('on',i===sizeIdx));
-  stampBtns.forEach(b=>b.classList.toggle('on',b.n===stampNow));paperBtns.forEach(b=>b.classList.toggle('on',b.c===paper));
-  toolBtns[TOOLS.findIndex(t=>t[0]==='stamp')].innerHTML=stampSvg(stampNow);
-  glitBtn.classList.toggle('on',glitter);glitBtn.setAttribute('aria-pressed',glitter);glitBtn.style.setProperty('--c',color);
-  $('#boxBtn').style.setProperty('--c',COLORS.indexOf(color)>11?color:'#eee');
+  dry=null;if(tool!=='eraser')brush=tool;
+  const one=`rgb(${neonRgb(color)})`;
+  swBtns.forEach(b=>b.classList.toggle('on',b.c===color&&tool!=='eraser'));
+  toolBtns.forEach(b=>b.classList.toggle('on',b.t===tool&&(!b.n||b.n===stampNow)));
+  sizeBtns.forEach((b,i)=>b.classList.toggle('on',i===sizeIdx));paperBtns.forEach(b=>b.classList.toggle('on',b.c===paper));
+  wayBtns.forEach(b=>b.classList.toggle('on',b.w===way));$('#wayBtn').textContent=WAYS.find(w=>w[0]===way)[1];$('#editor').dataset.way=way;
+  kindBtns.forEach(b=>b.classList.toggle('on',b.k===colorKind));$('#kindBtn').innerHTML=waveOf(colorKind);$('#sizeBtn i').style.setProperty('--d',SIZES[sizeIdx][1]);
+  $('#editor').style.setProperty('--c',color==='rainbow'?BOW:color);$('#editor').style.setProperty('--one',one);
+  $('#live').style.filter=colorKind==='neon'?`drop-shadow(0 0 5px ${one}) drop-shadow(0 0 9px ${one})`:'';$('#live').style.opacity=brush==='water'?.55:'';
+  $('#toolBtn').innerHTML=brush==='stamp'?stampSvg(stampNow):TOOLS.find(t=>t[0]===brush)[1];
+  $('#toolBtn').classList.toggle('on',tool!=='eraser');$('#eraser').classList.toggle('on',tool==='eraser');
 }
 
 /* ---------- glitter: light and dark grains laid over any color, always at the same spots of the page ---------- */
@@ -725,41 +747,46 @@ const GR=256,grainAt=new Int8Array(GR*GR),grainCv=document.createElement('canvas
     const x=rnd(GR),y=rnd(GR),r=rnd(5)?1:2,up=rnd(5)<3,a=up?90+rnd(165):40+rnd(90);let free=true;each(x,y,r+2,i=>{if(grainAt[i])free=false});
     if(free)each(x,y,r,i=>{grainAt[i]=up?1:-1;o.data.set(up?[255,255,255,a]:[0,0,0,a],i*4)})}
   g.putImageData(o,0,0);
-  $('#glit').style.backgroundImage=`url(${grainCv.toDataURL()})` }
+  $('#editor').style.setProperty('--grain',`url(${grainCv.toDataURL()})`) }
 const grain=pc.createPattern(grainCv,'repeat');
-function ink(g,style,draw){g.fillStyle=g.strokeStyle=style;draw();if(glitter&&tool!=='eraser'){g.fillStyle=g.strokeStyle=grain;draw()}}
-function twinkle(x,y){const i=document.createElement('i');i.className='tw';i.style.left=x/W*100+'%';i.style.top=y/H*100+'%';i.onanimationend=()=>i.remove();wrap.append(i)}
-mark();
+function ink(g,style,draw){g.fillStyle=g.strokeStyle=style;draw();if(colorKind==='glitter'&&tool!=='eraser'){g.fillStyle=g.strokeStyle=grain;draw()}}
+function twinkle(x,y){
+  if(Math.random()*{two:4,six:12}[way]>1||wrap.querySelectorAll('.tw').length>40)return;   // for stamps and the bucket only: animated under a moving brush they make it lag
+  const i=document.createElement('i');i.className='tw';i.style.left=x/PW*100+'%';i.style.top=y/PH*100+'%';i.onanimationend=()=>i.remove();wrap.append(i)}
 
 /* ---------- editor ---------- */
+function setSize(w,h){PW=w;PH=h;[paint,line,wet.canvas,$('#live')].forEach(c=>{c.width=w;c.height=h})}   // this also empties them
 function fitStage(){
-  const s=$('#stage'),k=Math.min((s.clientWidth-20)/W,(s.clientHeight-20)/H);
-  if(k>0){wrap.style.width=W*k+'px';wrap.style.height=H*k+'px'}
+  const s=$('#stage'),w=s.clientWidth-12,h=s.clientHeight-12;if(w<=0||h<=0)return;
+  if(fresh){const q=Math.min(2.2,Math.max(1/2.2,w/h));setSize(Math.round(Math.sqrt(W*H*q)),Math.round(Math.sqrt(W*H/q)))}   // a new drawing takes the shape of the screen, and keeps it
+  const k=paperZoom=Math.min(w/PW,h/PH);
+  wrap.style.width=PW*k+'px';wrap.style.height=PH*k+'px';
 }
 addEventListener('resize',fitStage);
 
 // the paper lies under the paint, so it can be changed at any time; the lines of a coloring page turn white on black paper
-function setPaper(c){paper=c;wrap.style.background=c;lc.globalCompositeOperation='source-in';lc.fillStyle=c==='#ffffff'?'#000':'#fff';lc.fillRect(0,0,W,H);lc.globalCompositeOperation='source-over'}
+function setPaper(c){paper=c;wrap.style.background=c;lc.globalCompositeOperation='source-in';lc.fillStyle=c==='#ffffff'?'#000':'#fff';lc.fillRect(0,0,PW,PH);lc.globalCompositeOperation='source-over'}
 function loadLine(p){return new Promise(ok=>{const img=new Image();img.onload=()=>{
-  const t=document.createElement('canvas');t.width=W;t.height=H;const c=t.getContext('2d');
-  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.drawImage(img,0,0,W,H);
-  const d=c.getImageData(0,0,W,H).data,a=new Uint8Array(W*H),o=lc.createImageData(W,H);
+  const t=document.createElement('canvas');t.width=PW;t.height=PH;const c=t.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,PW,PH);c.drawImage(img,0,0,PW,PH);
+  const d=c.getImageData(0,0,PW,PH).data,a=new Uint8Array(PW*PH),o=lc.createImageData(PW,PH);
   for(let i=0;i<a.length;i++){a[i]=255-d[i*4];o.data[i*4+3]=a[i]}   // darkness becomes line opacity
   lc.putImageData(o,0,0);lineAlpha=a;ok()};img.src=svgUri(p.b)})}
 
 async function openEditor(i,art){   // art: a saved picture to go on with
   let old;try{old=art&&await createImageBitmap(art.paint||art.blob)}catch(e){return toast("Couldn't open")}
   hist.length=0;artId=null;dirty=false;lineAlpha=null;artPage=PAGES[i]?.n||'';
-  shut();pc.clearRect(0,0,W,H);lc.clearRect(0,0,W,H);
-  if(old)pc.drawImage(old,0,0,W,H);
+  shut();fresh=i<0&&!art;setSize(old?.width||W,old?.height||H);
+  if(old)pc.drawImage(old,0,0,PW,PH);
   if(art?.page!==undefined&&!art.paper){   // drawn before there was a choice of paper: its white is the paper
-    const o=pc.getImageData(0,0,W,H),d=o.data;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]===765)d[i+3]=0;pc.putImageData(o,0,0)}
+    const o=pc.getImageData(0,0,PW,PH),d=o.data;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]===765)d[i+3]=0;pc.putImageData(o,0,0)}
   if(art?.page!==undefined)artId=art.id;   // puzzles and older pictures have no page: they stay, and a copy is drawn on
   if(i>=0)await loadLine(PAGES[i]);
+  setWay('normal');$('#wayBtn').hidden=i>=0;$('#panel').style.setProperty('--k',i>=0?8:9);   // a coloring page is only for coloring
   setPaper(art?.paper||'#ffffff');mark();
   show('editor');
 }
-function snapshot(){hist.push(pc.getImageData(0,0,W,H));if(hist.length>10)hist.shift();dirty=true}
+function snapshot(){fresh=false;hist.push(pc.getImageData(0,0,PW,PH));if(hist.length>10)hist.shift();dirty=true}
 
 let saving=Promise.resolve();
 function saveNow(){return saving=saving.then(saveArtwork).then(()=>Aqua.save())}   // one at a time, or a new picture is stored twice
@@ -767,8 +794,8 @@ async function saveArtwork(){
   if(cur!=='editor'||!dirty)return;
   dirty=false;   // strokes made while this is saving count as new
   try{
-    const t=document.createElement('canvas');t.width=W;t.height=H;const c=t.getContext('2d');
-    c.fillStyle=paper;c.fillRect(0,0,W,H);c.drawImage(paint,0,0);c.drawImage(line,0,0);
+    const t=document.createElement('canvas');t.width=PW;t.height=PH;const c=t.getContext('2d');
+    c.fillStyle=paper;c.fillRect(0,0,PW,PH);c.drawImage(paint,0,0);c.drawImage(line,0,0);
     const png=v=>new Promise((ok,no)=>v.toBlob(b=>b?ok(b):no(),'image/png'));
     const rec={t:Date.now(),kid,page:artPage,paper};if(artId)rec.id=artId;
     [rec.blob,rec.paint]=await Promise.all([png(t),png(paint)]);   // paint: the colors without the lines and the paper
@@ -777,87 +804,172 @@ async function saveArtwork(){
 }
 
 /* ---------- drawing ---------- */
-const pos=e=>{const r=paint.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
-function sparkle(x,y,r){ink(pc,color,()=>{pc.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,k=i%2?r*.28:r;pc.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k)}pc.closePath();pc.fill()})}
-const stroke=(g,sz,s,x,y)=>{g.lineWidth=sz;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(s.x,s.y);g.lineTo(x,y);g.stroke()};
+const pos=e=>{   // the spot on the paper under the finger, also when the paper is turned
+  const r=wrap.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/paperZoom,y=(e.clientY-r.top-r.height/2)/paperZoom,c=Math.cos(paperTurn),n=Math.sin(paperTurn);return[PW/2+x*c+y*n,PH/2+y*c-x*n]};
+const tint=s=>color==='rainbow'?`hsl(${s.hue|0} 90% 55%)`:color;
+function sparkle(x,y,r,style){const p=new Path2D();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,k=i%2?r*.28:r;p.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k)}p.closePath();fillShape(p,Math.max(3,r*.16),style)}
+const stroke=(g,sz,s,x,y)=>{g.lineWidth=sz;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(s.x,s.y);g.lineTo(x+.01,y);g.stroke()};   // .01: a tap is a line without length, which would not be drawn
 // watercolor: wet = where this stroke has been. It is laid see-through over the picture from before the stroke, so a stroke is even and colors mix where strokes cross
-const wet=(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d',{willReadFrequently:true})})();
+const wet=(()=>{const c=document.createElement('canvas');c.width=PW;c.height=PH;return c.getContext('2d',{willReadFrequently:true})})();
 function waterTo(s,x,y,sz){
-  if(!dry){dry=pc.getImageData(0,0,W,H);wet.clearRect(0,0,W,H)}
-  const l=Math.max(0,Math.floor(Math.min(s.x,x)-sz/2-2)),t=Math.max(0,Math.floor(Math.min(s.y,y)-sz/2-2)),w=Math.min(W,Math.ceil(Math.max(s.x,x)+sz/2+2))-l,h=Math.min(H,Math.ceil(Math.max(s.y,y)+sz/2+2))-t;
+  if(!dry){dry=pc.getImageData(0,0,PW,PH);wet.clearRect(0,0,PW,PH)}
+  const l=Math.max(0,Math.floor(Math.min(s.x,x)-sz/2-2)),t=Math.max(0,Math.floor(Math.min(s.y,y)-sz/2-2)),w=Math.min(PW,Math.ceil(Math.max(s.x,x)+sz/2+2))-l,h=Math.min(PH,Math.ceil(Math.max(s.y,y)+sz/2+2))-t;
   if(w<=0||h<=0)return;
-  ink(wet,color,()=>stroke(wet,sz,s,x,y));pc.putImageData(dry,0,0,l,t,w,h);
+  ink(wet,tint(s),()=>stroke(wet,sz,s,x,y));pc.putImageData(dry,0,0,l,t,w,h);
   pc.save();pc.globalAlpha=paper==='#ffffff'?.5:.65;pc.globalCompositeOperation=color==='#ffffff'?'source-over':paper==='#ffffff'?'multiply':'screen';   // white would vanish in multiply
   pc.drawImage(wet.canvas,l,t,w,h,l,t,w,h);pc.restore();
 }
-function pressStamp(x,y){
-  const k=(80+SIZES[sizeIdx][0]*3.2)/100,p=new Path2D();p.addPath(new Path2D(STAMPS[stampNow]),new DOMMatrix().translate(x,y).rotate(Math.random()*30-15).scale(k).translate(-50,-50));
-  ink(pc,color,()=>pc.fill(p));if(glitter)for(let i=0;i<4;i++)twinkle(x+(Math.random()-.5)*k*90,y+(Math.random()-.5)*k*90);
+/* neon: a bright tube with a light middle and a glow around it. A line is laid over the picture from before the stroke, like watercolor;
+   wet then holds how near each spot is to the middle of the line (black: far away), so the glow stays even wherever the finger goes */
+function neonRgb(c){   // the same hue, bright
+  if(c==='rainbow')return[255,70,190];
+  const v=hex(c).map(n=>n/255),hi=Math.max(...v),lo=Math.min(...v),l=(hi+lo)/2,d=hi-lo;if(d<.08)return Array(3).fill(Math.round(Math.max(.65,l)*255));
+  const L=Math.min(.75,Math.max(.55,l)),a=1-Math.abs(2*L-1);return v.map(n=>Math.round((L+((n-lo)/d-.5)*a)*255))}   // full saturation
+const RAINBOW=Array.from({length:360},(_,h)=>[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(.58-.42*Math.max(-1,Math.min(k-3,9-k,1))))}));
+const patch=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+function neonTo(s,x,y,sz){
+  if(!dry){dry=pc.getImageData(0,0,PW,PH);wet.fillStyle='#000';wet.fillRect(0,0,PW,PH)}
+  const tube=sz*.42,R=tube*1.7+16,l=Math.max(0,Math.floor(Math.min(s.x,x)-R-2)),t=Math.max(0,Math.floor(Math.min(s.y,y)-R-2)),w=Math.min(PW,Math.ceil(Math.max(s.x,x)+R+2))-l,h=Math.min(PH,Math.ceil(Math.max(s.y,y)+R+2))-t;
+  if(w<=0||h<=0)return;
+  wet.globalCompositeOperation='lighten';const rings=Math.ceil(R/3.5);for(let i=1;i<=rings;i++){const g=Math.round(i*255/rings);wet.strokeStyle=`rgb(${g},${g},${g})`;stroke(wet,2*R*(1-(i-1)/rings),s,x,y)}wet.globalCompositeOperation='source-over';
+  const alpha=new Uint8Array(256),mid=new Float32Array(256),see=tool==='water'?.55:1;   // worked out once for each of the 256 distances
+  for(let v=1;v<256;v++){const far=(1-v/255)*R,out=Math.max(0,1-Math.max(0,far-tube)/(R-tube));
+    alpha[v]=255*see*Math.max(Math.min(1,Math.max(0,(tube-far)/3+.5)),out*out*.5);mid[v]=tool==='water'?0:Math.max(0,1-far/(tube*.6))*.85}
+  const o=wet.getImageData(l,t,w,h),d=o.data,one=neonRgb(color),bow=color==='rainbow',chalk=tool==='crayon';
+  for(let py=t,j=0;py<t+h;py++)for(let px=l;px<l+w;px++,j+=4){
+    const v=d[j];if(!v){d[j+3]=0;continue}
+    const c=bow?RAINBOW[(px+py>>2)%360]:one,m=mid[v];d[j]=c[0]+(255-c[0])*m;d[j+1]=c[1]+(255-c[1])*m;d[j+2]=c[2]+(255-c[2])*m;
+    d[j+3]=chalk&&grainAt[py%GR*GR+px%GR]?Math.min(alpha[v],90):alpha[v]}   // a crayon leaves small gaps
+  patch.canvas.width=w;patch.canvas.height=h;patch.putImageData(o,0,0);
+  pc.putImageData(dry,0,0,l,t,w,h);pc.drawImage(patch.canvas,l,t);
+}
+const bowAcross=(g,x,y,r)=>{const q=g.createLinearGradient(x-r,y-r,x+r,y+r);for(let i=0;i<=6;i++)q.addColorStop(i/6,`hsl(${i*50} 95% 57%)`);return q};
+function fillShape(p,w,style){   // a stamp or a star; in neon it is a glowing outline
+  if(colorKind!=='neon')return ink(pc,style,()=>pc.fill(p));
+  const c=`rgb(${neonRgb(color)})`;pc.save();pc.lineJoin='round';pc.strokeStyle=color==='rainbow'?style:c;pc.shadowColor=typeof style==='string'&&color==='rainbow'?style:c;pc.lineWidth=w;pc.shadowBlur=w*4;pc.stroke(p);pc.shadowBlur=w*2;pc.stroke(p);
+  pc.shadowColor='transparent';pc.strokeStyle='rgba(255,255,255,.8)';pc.lineWidth=w*.4;pc.stroke(p);pc.restore();
+}
+// mirrors: where a spot comes back, 2 or 6 times round the middle and each time mirrored. The spot itself is first; turn and side are for stamps
+function around(x,y){
+  if(way!=='two'&&way!=='six')return[[x,y,0,1]];const times=way==='two'?2:6;
+  const u=x-PW/2,v=y-PH/2,all=[];for(const side of[1,-1])for(let k=0;k<times;k++){const a=k*2*Math.PI/times,c=Math.cos(a),n=Math.sin(a);all.push([PW/2+u*side*c-v*n,PH/2+u*side*n+v*c,k*360/times,side])}
+  return all;
+}
+function pressStamp(x,y){const tilt=Math.random()*30-15;for(const[X,Y,turn,side]of around(x,y))stampAt(X,Y,turn+side*tilt-paperTurn*180/Math.PI)}
+function stampAt(x,y,turn){
+  const k=(80+SIZES[sizeIdx][0]*3.2)/100,p=new Path2D();p.addPath(new Path2D(STAMPS[stampNow]),new DOMMatrix().translate(x,y).rotate(turn).scale(k).translate(-50,-50));
+  fillShape(p,k*7,color==='rainbow'?bowAcross(pc,x,y,k*45):color);if(colorKind==='glitter')for(let i=0;i<4;i++)twinkle(x+(Math.random()-.5)*k*90,y+(Math.random()-.5)*k*90);
 }
 function seg(s,x,y){
-  const sz=SIZES[sizeIdx][0]*(tool==='eraser'?1.8:tool==='water'?1.6:1),d=Math.hypot(x-s.x,y-s.y);
-  if(tool==='crayon'){
+  const sz=SIZES[sizeIdx][0]*(tool==='eraser'?1.8:tool==='water'?1.6:1),d=Math.hypot(x-s.x,y-s.y);s.hue=(s.hue+d*.6)%360;
+  if(colorKind==='neon'&&tool!=='eraser'&&tool!=='sparkle')neonTo(s,x,y,sz);
+  else if(tool==='crayon'){
     const step=Math.max(3,sz/6),n=Math.max(1,Math.ceil(d/step)),dots=Math.ceil(sz/4)+2,ds=sz/8+1,p=new Path2D();
     for(let i=1;i<=n;i++){const px=s.x+(x-s.x)*i/n,py=s.y+(y-s.y)*i/n;
       for(let k=0;k<dots;k++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*sz/2;p.rect(px+Math.cos(a)*r,py+Math.sin(a)*r,ds,ds)}}
-    ink(pc,color,()=>pc.fill(p));
+    ink(pc,tint(s),()=>pc.fill(p));
   }else if(tool==='sparkle'){
-    s.carry+=d;if(s.carry>=sz*.9){s.carry=0;sparkle(x,y,sz*(.5+Math.random()*.6))}
+    s.carry+=d;if(s.carry>=sz*.9){s.carry=0;s.n=(s.n*7+3)%11;sparkle(x,y,sz*(.5+s.n*.06),tint(s))}
   }else if(tool==='water')waterTo(s,x,y,sz);
   else{
-    if(tool==='rainbow')s.hue=(s.hue+d*.6)%360;
     if(tool==='eraser')pc.globalCompositeOperation='destination-out';
-    ink(pc,tool==='rainbow'?`hsl(${s.hue|0} 90% 55%)`:color,()=>stroke(pc,sz,s,x,y));
+    ink(pc,tint(s),()=>stroke(pc,sz,s,x,y));
     pc.globalCompositeOperation='source-over';
   }
-  if(glitter&&tool!=='eraser'&&(s.tw=(s.tw??70)+d)>70){s.tw=0;twinkle(x+(Math.random()-.5)*sz,y+(Math.random()-.5)*sz)}
   s.x=x;s.y=y;
 }
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-function fill(x,y){
-  x|=0;y|=0;
-  const img=pc.getImageData(0,0,W,H),d=img.data;let bar;
+function fill(X,Y){
+  const img=pc.getImageData(0,0,PW,PH),d=img.data,seen=new Uint8Array(PW*PH),stack=new Int32Array(PW*PH);
+  for(let[x,y]of around(X,Y)){
+  x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=PW||y>=PH||seen[y*PW+x])continue;
+  let bar;
   if(lineAlpha){                                   // coloring page: lines are the walls
-    if(lineAlpha[y*W+x]>127){                      // tapped on a line: use the closest open spot
+    if(lineAlpha[y*PW+x]>127){                      // tapped on a line: use the closest open spot
       let f=null;for(let r=1;r<=14&&!f;r++)for(const[dx,dy]of[[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,-r],[r,-r],[-r,r]]){
-        const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&lineAlpha[ny*W+nx]<=127){f=[nx,ny];break}}
-      if(!f)return;[x,y]=f;
+        const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<PW&&ny<PH&&lineAlpha[ny*PW+nx]<=127){f=[nx,ny];break}}
+      if(!f)continue;[x,y]=f;
     }
     bar=i=>lineAlpha[i]>127;
   }else{                                           // free drawing: walls are strokes of another color
     const P=hex(paper),v=(i,k)=>P[k]+(d[i*4+k]-P[k])*d[i*4+3]/255;   // the color as seen on the paper
-    const kind=i=>grainAt[(i/W|0)%GR*GR+i%W%GR];
-    let o=y*W+x;for(let n=1;kind(o)&&n<9;n++)for(const m of[o-n,o+n])if(m>=0&&m<W*H&&!kind(m)){o=m;break}   // next to a grain, not on it
-    const c=[0,1,2].map(k=>v(o,k)),off=i=>Math.abs(v(i,0)-c[0])+Math.abs(v(i,1)-c[1])+Math.abs(v(i,2)-c[2]);
-    const isGrain=i=>{const s=kind(i);return s&&[0,1,2].every(k=>s>0?v(i,k)>c[k]-12:v(i,k)<c[k]+12&&v(i,k)>c[k]*.45-12)};   // lighter, or up to half darker, than the color around it
-    let all=0,lit=0;for(let b=Math.max(0,y-12);b<Math.min(H,y+13);b++)for(let a=Math.max(0,x-12);a<Math.min(W,x+13);a++){const i=b*W+a;if(kind(i)){all++;if(off(i)>20&&isGrain(i))lit++}}
+    const kind=i=>grainAt[(i/PW|0)%GR*GR+i%PW%GR];
+    let o=y*PW+x;for(let n=1;kind(o)&&n<9;n++)for(const m of[o-n,o+n])if(m>=0&&m<PW*PH&&!kind(m)){o=m;break}   // next to a grain, not on it
+    const bow=i=>RAINBOW[(i%PW+(i/PW|0)>>2)%360],c0=[0,1,2].map(k=>v(o,k)),onBow=c0.reduce((n,q,k)=>n+Math.abs(q-bow(o)[k]),0)<12,at=i=>onBow?bow(i):c0;   // at: the color to go through; a rainbow has another one at every spot
+    const off=i=>{const c=at(i);return Math.abs(v(i,0)-c[0])+Math.abs(v(i,1)-c[1])+Math.abs(v(i,2)-c[2])};
+    const isGrain=i=>{const s=kind(i),c=at(i);return s&&[0,1,2].every(k=>s>0?v(i,k)>c[k]-12:v(i,k)<c[k]+12&&v(i,k)>c[k]*.45-12)};   // lighter, or up to half darker, than the color around it
+    let all=0,lit=0;for(let b=Math.max(0,y-12);b<Math.min(PH,y+13);b++)for(let a=Math.max(0,x-12);a<Math.min(PW,x+13);a++){const i=b*PW+a;if(kind(i)){all++;if(off(i)>20&&isGrain(i))lit++}}
     const shiny=lit>all*.15;   // tapped on glitter: its grains are no walls
     bar=i=>off(i)>120&&!(shiny&&isGrain(i));
   }
-  snapshot();
-  const[R,G,B]=hex(color),seen=new Uint8Array(W*H),stack=new Int32Array(W*H);let sp=0;
+  let sp=0;
   const push=n=>{if(!seen[n]&&!bar(n)){seen[n]=1;stack[sp++]=n}};
-  seen[y*W+x]=1;stack[sp++]=y*W+x;
-  while(sp){const i=stack[--sp],px=i%W;
-    if(px>0)push(i-1);if(px<W-1)push(i+1);if(i>=W)push(i-W);if(i<W*H-W)push(i+W)}
-  const gd=glitter&&grainCv.getContext('2d').getImageData(0,0,GR,GR).data;   // painted afterwards: bar() still reads the old colors
+  seen[y*PW+x]=1;stack[sp++]=y*PW+x;
+  while(sp){const i=stack[--sp],px=i%PW;
+    if(px>0)push(i-1);if(px<PW-1)push(i+1);if(i>=PW)push(i-PW);if(i<PW*PH-PW)push(i+PW)}
+  }
+  if(!seen.includes(1))return;
+  snapshot();const flat=color==='rainbow'?null:colorKind==='neon'?neonRgb(color):hex(color);
+  const gd=colorKind==='glitter'&&grainCv.getContext('2d').getImageData(0,0,GR,GR).data;   // painted afterwards: bar() still reads the old colors
   for(let i=0,j=0;i<seen.length;i++,j+=4)if(seen[i]){
-    const g=gd?((i/W|0)%GR*GR+i%W%GR)*4:0,a=gd?gd[g+3]/255:0,w=gd?gd[g]:0;
+    const[R,G,B]=flat||RAINBOW[(i%PW+(i/PW|0)>>2)%360];
+    const g=gd?((i/PW|0)%GR*GR+i%PW%GR)*4:0,a=gd?gd[g+3]/255:0,w=gd?gd[g]:0;
     d[j]=R+(w-R)*a;d[j+1]=G+(w-G)*a;d[j+2]=B+(w-B)*a;d[j+3]=255}
   pc.putImageData(img,0,0);
-  if(glitter)for(let i=0;i<5;i++)twinkle(x+(Math.random()-.5)*160,y+(Math.random()-.5)*160);
+  if(colorKind==='glitter')for(let i=0;i<5;i++)twinkle(X+(Math.random()-.5)*160,Y+(Math.random()-.5)*160);
 }
+/* disappearing: what is drawn lives in trail for a moment, on a canvas of its own that is never saved */
+const live=$('#live'),lv=live.getContext('2d'),LIFE=2600,trail=[],chalks={};
+const chalkOf=c=>chalks[c]??=(()=>{const t=document.createElement('canvas');t.width=t.height=GR;const g=t.getContext('2d');g.fillStyle=c;g.fillRect(0,0,GR,GR);g.globalCompositeOperation='destination-out';for(let i=0;i<3;i++)g.drawImage(grainCv,0,0);return lv.createPattern(t,'repeat')})();
+const STAR4=(()=>{const p=new Path2D();for(let i=0;i<8;i++){const a=i*Math.PI/4,k=i%2?.28:1;p.lineTo(Math.sin(a)*k,-Math.cos(a)*k)}p.closePath();return p})(),DISC=(()=>{const p=new Path2D();p.arc(0,0,1,0,7);return p})();
+const stampPath=n=>{const p=new Path2D();p.addPath(new Path2D(STAMPS[n]),new DOMMatrix().scale(1/50).translate(-50,-50));return p};
+function leave(o){const neon=colorKind==='neon';trail.push({t:performance.now(),neon,glitter:colorKind==='glitter',...o});wakePaper()}
+function vanishTo(s,x,y){
+  const w=SIZES[sizeIdx][0]*(tool==='water'?1.6:1),d=Math.hypot(x-s.x,y-s.y),c=color!=='rainbow'&&colorKind==='neon'?`rgb(${neonRgb(color)})`:tint(s);s.hue=(s.hue+d*.6)%360;
+  if(tool==='sparkle'){s.carry+=d;if(s.carry>=w*.9){s.carry=0;leave({p:STAR4,x,y,r:w*(.6+Math.random()*.7),turn:0,style:c})}}
+  else leave({a:s.x,b:s.y,x,y,w,from:Math.max(s.was||0,performance.now()-50),style:tool==='crayon'&&color!=='rainbow'?chalkOf(c):c});
+  s.x=x;s.y=y;s.was=performance.now();
+}
+function vanishTap(x,y){   // a stamp, or a splash with the bucket
+  const st=tool==='stamp',r=st?40+SIZES[sizeIdx][0]*1.6:220,c=colorKind==='neon'?`rgb(${neonRgb(color)})`:color;
+  leave({p:st?stampPath(stampNow):DISC,x,y,r,turn:st?Math.random()*.5-.25:0,style:color==='rainbow'?bowAcross(lv,0,0,.9):c});
+}
+function drawTrail(now){
+  while(trail.length&&now-trail[0].t>LIFE)trail.shift();
+  lv.clearRect(0,0,PW,PH);lv.lineCap=lv.lineJoin='round';
+  const end=now-LIFE,each=(o,style,thin)=>{   // like the snake in the old game: nothing fades, the end of the line follows the finger
+    if(o.p){lv.save();lv.translate(o.x,o.y);lv.rotate(o.turn);lv.scale(o.r,o.r);if(o.neon){lv.strokeStyle=style;lv.lineWidth=.16*thin;lv.stroke(o.p)}else{lv.fillStyle=style;lv.fill(o.p)}lv.restore()}
+    else{const cut=Math.min(1,Math.max(0,(end-o.from)/(o.t-o.from||1)));lv.strokeStyle=style;lv.lineWidth=o.w*thin;lv.beginPath();lv.moveTo(o.a+(o.x-o.a)*cut,o.b+(o.y-o.b)*cut);lv.lineTo(o.x+.01,o.y);lv.stroke()}};
+  for(const o of trail)each(o,o.style,1);
+  for(const o of trail)if(o.neon)each(o,'rgba(255,255,255,1)',.4);else if(o.glitter)each(o,grain,1);
+}
+let paperRaf=0,paperLast=0;
+function wakePaper(){if(!paperRaf){paperLast=performance.now();paperRaf=requestAnimationFrame(movePaper)}}
+function movePaper(now){
+  paperRaf=0;if(cur!=='editor'){trail.length=0;return}
+  if(way==='spiral'){   // a finger that is held still draws too: the paper moves under it
+    paperTurn+=Math.min(.05,Math.max(0,now-paperLast)/1000)*2.4;wrap.style.transform=`rotate(${paperTurn}rad)`;ptrs.forEach(s=>s.held&&seg(s[0],...pos(s.held)))}
+  paperLast=now;drawTrail(now);
+  if(way==='spiral'||trail.length)paperRaf=requestAnimationFrame(movePaper);
+}
+function setWay(w){way=w;paperTurn=0;wrap.style.transform='';trail.length=0;lv.clearRect(0,0,PW,PH);ptrs.clear();dry=null;if(w==='spiral')wakePaper()}
 wrap.addEventListener('pointerdown',e=>{
-  e.preventDefault();shut();const[x,y]=pos(e);
+  e.preventDefault();shut();const[x,y]=pos(e),gone=way==='vanish'&&tool!=='eraser',tap=tool==='stamp'||tool==='fill';
+  if(gone&&tap){vanishTap(x,y);return}
   if(tool==='fill'){fill(x,y);return}
-  snapshot();if(tool==='stamp'){pressStamp(x,y);return}
+  if(!gone)snapshot();if(tap){pressStamp(x,y);return}
   if(!ptrs.size)dry=null;
   wrap.setPointerCapture(e.pointerId);
-  const s={x,y,hue:Math.random()*360,carry:1e9};ptrs.set(e.pointerId,s);seg(s,x,y);
+  const hue=Math.random()*360,n=Math.random()*11|0,s=around(x,y).map(([x,y])=>({x,y,hue,n,carry:1e9}));ptrs.set(e.pointerId,s);if(way==='spiral')s.held=e;s.gone=gone;
+  s.forEach(c=>(gone?vanishTo:seg)(c,c.x,c.y));
 });
 wrap.addEventListener('pointermove',e=>{
   const s=ptrs.get(e.pointerId);if(!s)return;
-  for(const ev of(e.getCoalescedEvents?e.getCoalescedEvents():[e])){const[x,y]=pos(ev);seg(s,x,y)}
+  if(s.held){s.held=e;return}
+  const all=e.getCoalescedEvents?.()??[],few=Math.ceil(all.length/(way==='six'?2:4)),evs=colorKind!=='neon'&&all.length?all.filter((_,i)=>(all.length-1-i)%few===0):[e];   // at most 4 points per frame (a mouse can send 16), only 1 for neon, the slow one
+  for(const ev of evs){
+    if(s.gone){vanishTo(s[0],...pos(ev));continue}
+    const at=around(...pos(ev));s.forEach((c,i)=>at[i]&&seg(c,at[i][0],at[i][1]))}
 });
 ['pointerup','pointercancel'].forEach(n=>wrap.addEventListener(n,e=>ptrs.delete(e.pointerId)));
 

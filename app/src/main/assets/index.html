@@ -235,7 +235,7 @@ header h2{margin:0;font-size:28px;flex:1}
 #bakeStage,#runStage{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
 #bakeCv,#runCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #bakeEnd,#runEnd{position:absolute;left:0;right:0;top:50%;translate:0 -50%;display:flex;justify-content:center;gap:12vmin;pointer-events:none}
-:is(#bakeEnd,#runEnd)[hidden]{display:none}
+:is(#bakeEnd,#runEnd,#runHint,#runClear)[hidden]{display:none}
 :is(#bakeEnd,#runEnd) .btn{width:clamp(84px,20vmin,150px);height:clamp(84px,20vmin,150px);border-radius:50%;background:#fdd835;font-size:clamp(40px,9vmin,70px);box-shadow:0 5px 0 rgba(0,0,0,.2);pointer-events:auto}
 .card .got{position:absolute;right:6px;top:2px;font-size:34px}
 #town{flex-direction:row;background:linear-gradient(#8fdcf5,#4fbfe8)}
@@ -408,7 +408,7 @@ header h2{margin:0;font-size:28px;flex:1}
 </section>
 
 <section id="run" class="screen" hidden>
-  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="runHint" aria-label="Show me what to do">💡</button><button class="btn" id="runUndo" aria-label="Undo">↩️</button></div>
+  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="runHint" aria-label="Show me what to do">💡</button><button class="btn" id="runUndo" aria-label="Undo">↩️</button><button class="btn hold" id="runClear" aria-label="Take all ramps away" hidden>🗑️</button></div>
   <div id="runStage"><canvas id="runCv" aria-label="Draw ramps to lead the marbles into the bucket"></canvas>
     <div id="runEnd" hidden><button class="btn" id="runAgain" aria-label="Play again">🔁</button><button class="btn" id="runNext" aria-label="Next one">➡️</button></div></div>
 </section>
@@ -587,7 +587,7 @@ const PICK={
   puzzles:['Pick a puzzle',()=>JIGSAWS,j=>jigThumb(j,480,300),j=>store.get('jig:'+j.n,[]).length===j.p.length,i=>openJig(i),j=>j.p.length],
   toys:['Pick a toy to wash',()=>TOYS,d=>toyThumb(d,480,300),d=>washWon(d),i=>openWash(i),d=>d.big&&'Big'],
   bakes:['Who is hungry?',()=>BAKES,l=>bakeCard(l),l=>baked(l),i=>openBake(i),l=>BAKES.indexOf(l)+1],
-  runs:['Where will the marble go?',()=>Marbles.LEVELS,l=>Marbles.card(l),l=>Marbles.won(l),i=>Marbles.open(i),l=>Marbles.LEVELS.indexOf(l)+1]
+  runs:['Where will the marble go?',()=>Marbles.ALL,l=>Marbles.card(l),l=>Marbles.won(l),i=>Marbles.open(Marbles.ALL[i]),l=>Marbles.ALL.indexOf(l)||'∞']
 };
 function buildPicker(w){
   const[title,list,pic,won,open,size]=PICK[w],g=$('#pickGrid');$('#pickTitle').textContent=title;g.innerHTML='';g.scrollTop=0;

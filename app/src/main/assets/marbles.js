@@ -5,7 +5,7 @@ const cv=$('#runCv'),stage=$('#runStage'),TAU=Math.PI*2,{sin,cos,min,max,hypot,a
 // lengths are in units; a unit is a tenth of the board's short side, seconds for the rest
 const R=.36,HALF=.15,GRASS=.6,GRAVITY=7,FASTEST=9,EVERY=2.3,NEED=3,PIPE=1.5,STEP=1/240,
   BUCKET={top:1.15,foot:.85,tall:1.6},CAP=1,JUMP=9.4,WIND=7,HOOP=.75,PADDLE=1.35,SPIN=1.1;
-const CRAYONS=['#ff8a2f','#8e5bd6','#22a884','#ec5f9c','#3d8bfd','#e0a800'],MARBLE={red:['#ff5a4f','#c22b2b'],blue:['#3fa2ff','#1c5fc0'],white:['#ffffff','#9aa7b8']};
+const CRAYONS=['#ff8a2f','#8e5bd6','#22a884','#ec5f9c','#3d8bfd','#e0a800'],MARBLE={red:['#ff5a4f','#c22b2b'],blue:['#3fa2ff','#1c5fc0'],white:['#ffffff','#9aa7b8'],yellow:['#ffcf3a','#d99a00'],green:['#5fce7e','#2c8f4c']};
 const TUNE=[60,62,64,67,69,72,74,76];
 
 /* ---------- levels ---------- */
@@ -25,6 +25,9 @@ const LEVELS=[
   {n:'Trading places',pipes:[[.16,'red'],[.84,'blue']],buckets:[[.16,'blue'],[.84,'red']],walls:[[.475,0,.525,1]],tunnels:[[.39,.4,.61,.62],[.61,.4,.39,.62]],hint:[[[.07,.17],[.44,.53]],[[.9,.14],[.62,.49]],[[.39,.72],[.2,.8]],[[.5,.68],[.8,.74]]],up:[[[.06,.35],[.41,.41]],[[.93,.27],[.62,.45]],[[.42,.68],[.27,.8]],[[.56,.68],[.7,.76]]]},
   {n:'The big marble party',pipes:[[.12,'white']],buckets:[[.86,'blue',.04]],walls:[[.23,0,.28,.42],[.52,.6,.57,1]],springs:[[.4,1]],paints:[[.7,.56,'blue']],hint:[[[.07,.47],[.32,.78]],[[.47,.48],[.83,.43]]],up:[[[.02,.37],[.2,.69]]]}
 ];
+// The endless board: marbles of all colors never stop, and every bucket takes them all and counts. buckets [across, color, how far it wanders, down]
+const FREE={n:'Endless marbles',free:true,pipes:[[.24,'white'],[.72,'white']],buckets:[[.12,'red'],[.5,'yellow',0,.46],[.88,'green',0,.66],[.64,'blue']],walls:[[.38,.46,.62,.49],[.76,.66,1,.69]],springs:[[.37,1]],tunnels:[[.9,.83,.36,.2]]};
+const ALL=[FREE,...LEVELS];
 const won=l=>!!store.get('run:'+l.n);
 
 /* ---------- the board ---------- */
@@ -33,7 +36,7 @@ function build(l,up){   // the level's things, measured in units
   const W=up?10:16,H=up?15:10,floor_=H-GRASS,at=(u,v)=>[u*W,v>=1?floor_:v*H];
   return{l,up,W,H,floor:floor_,
     pipes:l.pipes.map(([u,c],i)=>({x:u*W,c,wait:.5+i*EVERY/l.pipes.length,hop:9})),
-    buckets:l.buckets.map(([u,c,far=0])=>({x:u*W,x0:u*W,far:far*W,y:floor_,c,got:0,hop:9,no:9})),
+    buckets:l.buckets.map(([u,c,far=0,v=1])=>({x:u*W,x0:u*W,far:far*W,y:at(u,v)[1],c,free:l.free,got:0,hop:9,no:9})),
     walls:(l.walls||[]).map(([a,b,c,d])=>[a?a*W:-60,b?b*H:-60,c<1?c*W:W+60,d<1?d*H:H+60]),   // a wall that touches the edge goes on outside the board
     springs:(l.springs||[]).map(([u,v])=>{const[x,y]=at(u,v);return{x,y:y-.9,hop:9}}),
     fans:(l.fans||[]).map(([u,v,far])=>{const[x,y]=at(u,v);return{x,y,top:y-far*H}}),
@@ -49,10 +52,14 @@ function smooth(p){   // small hands tremble: the same line without the bumps th
   for(let k=0;k<10;k++)o=o.map((q,i)=>i&&i<n?[(o[i-1][0]+q[0]*2+o[i+1][0])/4,(o[i-1][1]+q[1]*2+o[i+1][1])/4]:q);
   return o;
 }
+function lay(q,pts){q.pts=pts;const x=pts.map(p=>p[0]),y=pts.map(p=>p[1]);q.box=[min(...x)-1,min(...y)-1,max(...x)+1,max(...y)+1];return q}
+const FREEKEY='runFree';   // the ramps of the endless board stay for the next time
+function keep(){const g=game;if(g.l.free)store.set(FREEKEY,g.lines.map(q=>({id:q.id,p:q.pts.map(([x,y])=>[round(x/g.W*1e3)/1e3,round(y/g.H*1e3)/1e3])})))}
+const kept=()=>store.get(FREEKEY,[]).map(({id,p})=>lay({id,c:CRAYONS[id%CRAYONS.length],hop:9},flat(p)));
 function fit(){
   const w=stage.clientWidth,h=stage.clientHeight,up=h>w,r=min(2,devicePixelRatio||1),g=game;if(!w||!h||g.w===w&&g.h===h)return;
-  if(g.up!==up){const kept=g.buckets.map(b=>b.got),old=[g.W,g.H];Object.assign(g,build(g.l,up),{balls:[],flowers:[],draw:null});g.buckets.forEach((b,i)=>b.got=kept[i]);   // the tablet was turned: the ramps go along
-    for(const q of g.lines)q.pts=smooth(q.pts.map(([x,y])=>[x/old[0]*g.W,y/old[1]*g.H]))}
+  if(g.up!==up){const had=g.buckets.map(b=>b.got),old=[g.W,g.H];Object.assign(g,build(g.l,up),{balls:[],flowers:[],draw:null});g.buckets.forEach((b,i)=>b.got=had[i]);   // the tablet was turned: the ramps go along
+    for(const q of g.lines)lay(q,smooth(q.pts.map(([x,y])=>[x/old[0]*g.W,y/old[1]*g.H])))}
   g.w=w;g.h=h;g.r=r;g.s=min(w/g.W,h/g.H);g.ox=(w-g.W*g.s)/2;g.oy=h-g.H*g.s;cv.width=round(w*r);cv.height=round(h*r);
   g.back=scenery(g,w,h,r);
 }
@@ -75,16 +82,17 @@ function moveBall(b,dt){
   const v=hypot(b.vx,b.vy);if(v>FASTEST){b.vx*=FASTEST/v;b.vy*=FASTEST/v}
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vx/R*dt;
   const lines=g.draw?.pts.length>1?[...g.lines,g.draw]:g.lines;   // a ramp works while the finger still draws it
-  for(const q of lines){let hard=-1;for(let i=1;i<q.pts.length;i++){const[x,y]=near(b.x,b.y,q.pts[i-1],q.pts[i]);hard=max(hard,touch(b,x,y,R+HALF))}if(hard>1.5){ring(TUNE[q.id%TUNE.length]);q.hop=0}if(hard>=0){b.vx*=1-.3*dt;b.vy*=1-.3*dt}}
+  for(const q of lines){if(q.box&&(b.x<q.box[0]||b.y<q.box[1]||b.x>q.box[2]||b.y>q.box[3]))continue;let hard=-1;for(let i=1;i<q.pts.length;i++){const[x,y]=near(b.x,b.y,q.pts[i-1],q.pts[i]);hard=max(hard,touch(b,x,y,R+HALF))}if(hard>1.5){ring(TUNE[q.id%TUNE.length]);q.hop=0}if(hard>=0){b.vx*=1-.3*dt;b.vy*=1-.3*dt}}
   for(const[x0,y0,x1,y1]of g.walls){const hard=touch(b,clamp(b.x,x0,x1),clamp(b.y,y0,y1),R);if(hard>1.5)ring(48)}
   for(const s of g.springs){const[x,y]=near(b.x,b.y,[s.x-CAP,s.y],[s.x+CAP,s.y]);if(touch(b,x,y,R+.3)>=0&&b.y<s.y){b.vy=-JUMP;s.hop=0;ring(79)}}
   for(const w of g.wheels)for(let i=0;i<4;i++){const a=g.t*SPIN+i*TAU/4,[x,y]=near(b.x,b.y,[w.x,w.y],[w.x+cos(a)*PADDLE,w.y+sin(a)*PADDLE]);touch(b,x,y,R+.12,.2,-(y-w.y)*SPIN,(x-w.x)*SPIN)}
   for(const p of g.paints)if(b.c!==p.c&&hypot(b.x-p.x,b.y-p.y)<HOOP){b.c=p.c;p.hop=0;ring(81);puff(b.x,b.y,10,MARBLE[p.c][0])}
   for(const t of g.tunnels)if(hypot(b.x-t.x,b.y-t.y)<HOOP){puff(b.x,b.y,8,'#d9c2ff');b.x=t.ox;b.y=t.oy;t.hop=0;ring(74);puff(b.x,b.y,8,'#d9c2ff');break}
   for(const k of g.buckets){
-    const over=k.y-BUCKET.tall-b.y,off=k.x-b.x;if(b.c===k.c&&b.vy>0&&over>-.3&&over<2.4&&abs(off)<2)b.vx+=(off*3-b.vx)*6*dt;   // a near miss still falls in
+    const over=k.y-BUCKET.tall-b.y,off=k.x-b.x;if((g.l.free||b.c===k.c)&&b.vy>0&&over>-.3&&over<2.4&&abs(off)<2)b.vx+=(off*3-b.vx)*6*dt;   // a near miss still falls in
     for(const[ax,ay,bx,by]of rims(k)){const[x,y]=near(b.x,b.y,[ax,ay],[bx,by]);touch(b,x,y,R+.08,0)}
     if(abs(b.x-k.x)<BUCKET.top-.1&&b.y>k.y-BUCKET.tall+.25&&b.y<k.y){b.gone=true;
+      if(g.l.free){k.hop=0;k.got++;ring(TUNE[k.got%TUNE.length]);puff(b.x,k.y-BUCKET.tall,8,MARBLE[b.c][0]);continue}
       if(b.c!==k.c){k.no=0;ring(50);puff(b.x,k.y-BUCKET.tall,8,MARBLE[b.c][0]);continue}   // not its color: it shakes its head
       k.hop=0;if(k.got<NEED){k.got++;rung=-9;ring(67+k.got*3);puff(b.x,k.y-BUCKET.tall,12,'#ffd23f');if(g.buckets.every(q=>q.got>=NEED))win()}}
   }
@@ -94,9 +102,10 @@ function moveBall(b,dt){
   if(hypot(b.x-b.px,b.y-b.py)>.35){b.px=b.x;b.py=b.y;b.still=0}else if((b.still+=dt)>1.8)lose(b);   // stuck: it makes room by itself
   if(b.age>25)lose(b);
 }
+const COLORED=Object.keys(MARBLE);
 function step(dt){
   const g=game;g.t+=dt;
-  for(const p of g.pipes){p.hop+=dt;if((p.wait-=dt)<=0&&!g.won){p.wait+=EVERY;p.hop=0;g.balls.push({x:p.x,y:PIPE-.3,px:p.x,py:0,vx:0,vy:1,c:p.c,rot:0,age:0,still:0})}}
+  for(const p of g.pipes){p.hop+=dt;if((p.wait-=dt)<=0&&!g.won){p.wait+=EVERY;p.hop=0;g.balls.push({x:p.x,y:PIPE-.3,px:p.x,py:0,vx:0,vy:1,c:g.l.free?COLORED[floor(random()*COLORED.length)]:p.c,rot:0,age:0,still:0})}}
   for(const k of g.buckets){k.hop+=dt;k.no+=dt;k.x=k.x0+k.far*sin(g.t*.7)}
   for(const s of[...g.springs,...g.paints,...g.tunnels,...g.lines])s.hop+=dt;
   for(const b of g.balls)moveBall(b,dt);
@@ -114,19 +123,20 @@ function win(){
 const DRAWS=1.3,hintLines=()=>game.up?game.l.up:game.l.hint;   // seconds the hint takes for one ramp
 const where=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-game.ox)/game.s,(e.clientY-r.top-game.oy)/game.s]};
 const lineAt=(x,y)=>{let best=.75,hit=null;for(const q of game.lines)for(let i=1;i<q.pts.length;i++){const[a,b]=near(x,y,q.pts[i-1],q.pts[i]),d=hypot(a-x,b-y);if(d<best){best=d;hit=q}}return hit};
-function erase(q){game.lines=game.lines.filter(o=>o!==q);q.pts.forEach(([x,y],i)=>{if(i%3===0)puff(x,y,2,q.c)});playNote(55)}
+function erase(q){game.lines=game.lines.filter(o=>o!==q);q.pts.forEach(([x,y],i)=>{if(i%3===0)puff(x,y,2,q.c)});playNote(55);keep()}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();wakeAudio();if(!game||game.draw||game.won)return;try{cv.setPointerCapture(e.pointerId)}catch(x){}
   game.draw={finger:e.pointerId,pts:[where(e)],id:color,c:CRAYONS[color%CRAYONS.length],hop:9}});
 cv.addEventListener('pointermove',e=>{const d=game?.draw;if(d?.finger!==e.pointerId)return;
   for(const x of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const p=where(x),q=d.pts.at(-1);if(hypot(p[0]-q[0],p[1]-q[1])>.12)d.pts.push(p)}});
 cv.addEventListener('pointerup',e=>{const d=game?.draw;if(d?.finger!==e.pointerId)return;game.draw=null;const[x,y]=d.pts[0];
   if(max(...d.pts.map(p=>hypot(p[0]-x,p[1]-y)))<.6){const q=lineAt(x,y);if(q)erase(q);return}   // a tap on a ramp takes it away
-  d.pts=smooth(d.pts);d.hop=0;game.lines.push(d);color++});
+  lay(d,smooth(d.pts));d.hop=0;game.lines.push(d);color++;keep()});
 cv.addEventListener('pointercancel',e=>{if(game?.draw?.finger===e.pointerId)game.draw=null});
 $('#runUndo').onclick=()=>{const q=game.lines.at(-1);if(q&&!game.won)erase(q)};
 $('#runHint').onclick=()=>{if(!game.won)game.hint=0};
-$('#runAgain').onclick=()=>open(LEVELS.indexOf(game.l));
-$('#runNext').onclick=()=>open((LEVELS.indexOf(game.l)+1)%LEVELS.length);
+hold($('#runClear'),()=>{for(const q of game.lines)q.pts.forEach(([x,y],i)=>{if(i%4===0)puff(x,y,1,q.c)});game.lines=[];keep();playNote(50)});
+$('#runAgain').onclick=()=>open(game.l);
+$('#runNext').onclick=()=>open(LEVELS[(LEVELS.indexOf(game.l)+1)%LEVELS.length]);
 
 /* ---------- pictures ---------- */
 const INK='#5b3a29';
@@ -166,7 +176,8 @@ function bucket(c,k,party){
   c.strokeStyle=INK;c.lineWidth=.1;c.beginPath();c.ellipse(x,y-h,top,.24,0,0,TAU);c.fillStyle=MARBLE[k.c][1];c.fill();c.stroke();
   c.beginPath();c.moveTo(x-top,y-h);c.lineTo(x-foot,y-.1);c.quadraticCurveTo(x-foot,y,x-foot+.15,y);c.lineTo(x+foot-.15,y);c.quadraticCurveTo(x+foot,y,x+foot,y-.1);c.lineTo(x+top,y-h);c.ellipse(x,y-h,top,.24,0,0,TAU/2);c.fillStyle=MARBLE[k.c][0];c.fill();c.stroke();
   mark(c,x-.72,y-h*.62,.2,k.c);mark(c,x+.72,y-h*.62,.2,k.c);face(c,x,y-h*.62,.95,party||k.hop<.8?'happy':k.no<.8?'no':'');
-  for(let i=0;i<NEED;i++)disc(c,x+(i-1)*.46,y-.3,.16,i<k.got?'#ffd23f':'#ffffffa0',.06);
+  if(k.free){box(c,x-.5,y-.56,1,.46,.23,'#fff',.06);c.fillStyle='#33231b';c.font='800 .4px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(k.got,x,y-.32)}
+  else for(let i=0;i<NEED;i++)disc(c,x+(i-1)*.46,y-.3,.16,i<k.got?'#ffd23f':'#ffffffa0',.06);
 }
 function pipe(c,p,top){
   const j=jelly(p.hop)*.25,w=.55+j;box(c,p.x-w,top-1,w*2,PIPE-.35-top+1,.1,'#9fb0cc',.1);c.fillStyle='#ffffff70';c.fillRect(p.x-w+.15,top-1,.17,PIPE-.4-top+1);
@@ -227,10 +238,10 @@ function frame(now){
   if(game.won&&game.t-game.won>1.4)$('#runEnd').hidden=false;
   raf=requestAnimationFrame(frame);
 }
-function open(i){
+function open(l){
   wakeAudio();$('#runEnd').hidden=true;show('run');const up=stage.clientHeight>stage.clientWidth;
-  game={...build(LEVELS[i],up),t:0,won:0,balls:[],lines:[],flowers:[],bits:[],draw:null,hint:i?null:-2};rung=-9;fit();   // the first level shows by itself what to do, after one marble has missed
+  game={...build(l,up),t:0,won:0,balls:[],lines:[],flowers:[],bits:[],draw:null,hint:l===LEVELS[0]?-2:null};rung=-9;if(l.free)game.lines=kept();$('#runHint').hidden=!!l.free;$('#runClear').hidden=!l.free;fit();   // the first level shows by itself what to do, after one marble has missed
   last=performance.now();owed=0;if(!raf)raf=requestAnimationFrame(frame);
 }
-return{LEVELS,won,card,open,step,paint,hintLines,get game(){return game}};
+return{ALL,LEVELS,won,card,open,step,paint,hintLines,get game(){return game}};
 })();

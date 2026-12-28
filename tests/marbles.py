@@ -3,7 +3,7 @@ import random
 
 def play_marbles(pg, shot=lambda n: None):
     js = pg.evaluate; cdp = pg.context.new_cdp_session(pg); rnd = random.Random(4)
-    pg.click('#home [data-go=runs]'); assert pg.locator('#pickGrid .card').count() == 12; pg.wait_for_timeout(200); shot('runs-pick')
+    pg.click('#home [data-go=runs]'); assert pg.locator('#pickGrid .card').count() == 13; pg.wait_for_timeout(200); shot('runs-pick')
     js("()=>{window.__raf=requestAnimationFrame;window.requestAnimationFrame=f=>{window.__next=f;return 1}}")
     run = lambda s: js("s=>{for(let i=0;i<s*240&&!Marbles.game.won;i++)Marbles.step(1/240);Marbles.paint()}", s)
     lines = lambda: js("Marbles.game.lines.length"); got = lambda: js("Marbles.game.buckets.map(b=>b.got)"); won = lambda: js("!!Marbles.game.won")
@@ -13,8 +13,8 @@ def play_marbles(pg, shot=lambda n: None):
         pts = [(a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8) for a, b in zip(line, line[1:]) for k in range(8)] + [line[-1]]
         pts = [(u + rnd.uniform(-shake, shake) / W, v + rnd.uniform(-shake, shake) / H) for u, v in pts]; touch('Start', at(*pts[0])); [touch('Move', at(*p)) for p in pts[1:]]; touch('End')
     for k in range(12):
-        pg.locator('#pickGrid .card').nth(k).click(); pg.locator('#run').wait_for()
-        assert js("[...document.querySelectorAll('#run .jbar .btn')].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})")
+        pg.locator('#pickGrid .card').nth(k + 1).click(); pg.locator('#run').wait_for()
+        assert js("[...document.querySelectorAll('#run .jbar .btn:not([hidden])')].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})")
         run(12); assert not any(got()), ('wins by itself', k)
         if k == 0:
             assert js("Marbles.game.flowers.length") >= 3, 'no flowers'; shot('run-flowers')
@@ -29,7 +29,18 @@ def play_marbles(pg, shot=lambda n: None):
         if k == 1: shot('run-won'); pg.click('#runNext'); assert js("Marbles.game.l===Marbles.LEVELS[2]&&!Marbles.game.won") and not pg.locator('#runNext').is_visible()
         pg.evaluate('goBack()'); pg.locator('#picker').wait_for()
     assert pg.locator('.got').count() == 12
-    js("()=>{window.requestAnimationFrame=__raf;__raf(__next)}"); pg.wait_for_timeout(100); pg.locator('#pickGrid .card').nth(0).click(); pg.wait_for_timeout(700); assert js("Marbles.game.t") > .2, 'the game stands still'; pg.click('#run [data-go=home]'); pg.locator('#home').wait_for()
+    # the endless board: four buckets that take every color and count, no end, nothing piles up, and the ramps are still there the next time
+    free = lambda: pg.locator('#pickGrid .card').nth(0).click(); free(); assert pg.locator('#runClear').is_visible() and not pg.locator('#runHint').is_visible() and lines() == 0
+    left = [[[.32, .33], [.12, .62]]]; mid = [[[.8, .16], [.58, .3]]]
+    run(3); shot('run-free-empty'); [draw(l, .1) for l in left + mid]; run(20); shot('run-free'); a = got(); assert a[0] > 3 and a[1] > 3, a
+    draw([[.33, .55], [.24, .7]]); pg.click('#runUndo'); run(120); assert sum(got()) > 80 and not won() and js("Marbles.game.balls.length") < 40, (got(), js("Marbles.game.balls.length"))
+    pg.evaluate('goBack()'); free(); assert lines() == 2, 'the ramps are lost'; r_ = pg.locator('#runClear').bounding_box(); pg.click('#runClear'); assert lines() == 2, 'a short tap clears all'
+    # sixty long ramps and an hour of marbles: it stays quick
+    for i in range(60): draw([[.02 + .015 * i, .2], [.1 + .013 * i, .5], [.02 + .015 * i, .9]])
+    ms = js("()=>{for(let i=0;i<2400;i++)Marbles.step(1/240);const t=performance.now();for(let i=0;i<240;i++)Marbles.step(1/240);return performance.now()-t}"); print('one second of 60 ramps takes', round(ms), 'ms'); shot('run-free-full'); assert ms < 400
+    pg.mouse.move(r_['x'] + 20, r_['y'] + 20); pg.mouse.down(); pg.wait_for_timeout(1700); pg.mouse.up(); assert lines() == 0; js("()=>{for(let i=0;i<240*3600;i++)Marbles.step(1/240)}"); assert js("Marbles.game.balls.length<40&&Marbles.game.flowers.length<=40&&Marbles.game.bits.length<200"); run(1); shot('run-free-hour')
+    pg.evaluate('goBack()'); free(); assert lines() == 0; pg.evaluate('goBack()')
+    js("()=>{window.requestAnimationFrame=__raf;__raf(__next)}"); pg.wait_for_timeout(100); pg.locator('#pickGrid .card').nth(1).click(); pg.wait_for_timeout(700); assert js("Marbles.game.t") > .2, 'the game stands still'; pg.click('#run [data-go=home]'); pg.locator('#home').wait_for()
 
 if __name__ == '__main__':
     import sys, pathlib, functools, http.server, threading, os

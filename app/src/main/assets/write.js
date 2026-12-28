@@ -1,6 +1,7 @@
 /* Write: lines and loops, letters, numbers, words and sentences, in print or cursive, French or English.
    The finger leads a ball along each stroke in the right order. Nothing is ever wrong: away from the line the ball just waits.
    Words can also be written freely, without the ball (🧲 off): they count once the whole shape is covered and INSIDE of the ink is in it.
+   Letters on my own are blank paper: nothing is checked, the child says when it is done (✅).
    The strokes are in letters.js, made by tools/letters.py: 500 is the height of an x, 0 the line, up is positive. */
 const Write=(()=>{   // closed off, so that its names can't clash with those of the other games
 const cv=$('#penCv'),TAU=Math.PI*2,{sin,cos,min,max,hypot,ceil,round,random}=Math;
@@ -9,7 +10,7 @@ const INKS=['#e53935','#1e88e5','#2e7d32','#8e24aa','#ef6c00','#00838f'],GAP=10,
 const LEVELS=[
   {icon:'〰️',guide:2,en:'Lines and loops',fr:'Lignes et boucles'},
   {icon:'✏️',guide:2,en:'Follow the letters',fr:'Je suis les lettres'},
-  {icon:'🔴',guide:0,en:'Letters on my own',fr:'Les lettres tout seul'},
+  {icon:'✍️',guide:0,en:'Letters on my own',fr:'Les lettres tout seul'},
   {icon:'🐱',guide:2,en:'Short words',fr:'Petits mots'},
   {icon:'🦋',guide:1,en:'Long words',fr:'Grands mots'},
   {icon:'💬',guide:0,en:'Sentences',fr:'Phrases'}];
@@ -93,8 +94,8 @@ function open(){({level,tab,script,lang,magnet,model}={level:1,tab:'abc',script:
 
 /* ---------- writing ---------- */
 let it=null,index=0,word=0,strokes=[],now=0,at=0,ink=[],lost=0,demo=null,idle=0,won=0,pause=0,stars=[],finger=null,raf=0,last=0,view=null,time=0,missing=[],stray=0;
-const free=()=>!magnet&&(level===3||level===4),shown=()=>model&&level===2;   // free: words without the ball; shown: the model above
-const guide=()=>free()?2:LEVELS[level].guide,tol=()=>max(26,130*view.k);
+const free=()=>level===2||!magnet&&(level===3||level===4),shown=()=>model&&level===2;   // free: no ball, letters on my own or words with 🧲 off; shown: the model above
+const guide=()=>free()&&level!==2?2:LEVELS[level].guide,tol=()=>max(26,130*view.k);
 function start(i){index=i;it=list[i];word=0;won=0;stars=[];$('#penEnd').hidden=true;show('writing');buttons();begin();last=performance.now();if(!raf)raf=requestAnimationFrame(frame)}
 function buttons(){
   $('#penMagnet').hidden=level!==3&&level!==4;$('#penMagnet').setAttribute('aria-pressed',magnet);$('#penModel').hidden=level!==2;$('#penModel').setAttribute('aria-pressed',model);$('#penUndo').hidden=!free();
@@ -124,6 +125,7 @@ function follow(x,y){   // moves the ball to the nearest place a little further 
 }
 const heading=l=>l.map(([x,y],i)=>{const a=l[max(0,i-4)],b=l[min(l.length-1,i+4)],u=b[0]-a[0],v=b[1]-a[1],d=hypot(u,v)||1;return[x,y,u/d,v/d]});
 function judge(){   // free writing: is every part of the shape covered, and is enough of the ink inside?
+  if(level===2)return;
   const shape=strokes.map(s=>heading(s.map(spot))),all=shape.flat(),dots=ink.flatMap(heading),long=v=>v.reduce((n,l)=>l.reduce((m,q,i)=>i?m+hypot(q[0]-l[i-1][0],q[1]-l[i-1][1]):m,n),0);
   const near=(p,q,d,same)=>p.some(o=>Math.abs(o[0]-q[0])<d&&hypot(o[0]-q[0],o[1]-q[1])<d&&(!same||!(o[2]||o[3])||!(q[2]||q[3])||Math.abs(o[2]*q[2]+o[3]*q[3])>.5));   // same: going the same way, or the stem of a t would count as its bar
   missing=[];if(!dots.length)return;
@@ -152,19 +154,20 @@ cv.addEventListener('pointermove',e=>{
   f.x=x;f.y=y;
 });
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{if(finger?.id===e.pointerId){finger=null;idle=0;if(free())judge()}}));
-$('#penHint').onclick=()=>{if(!won&&!pause)demo={i:free()&&missing.length?missing[0][0]:now,p:at,wait:0},lost=4};
+$('#penHint').onclick=()=>{if(!won&&!pause)demo={i:free()&&missing.length?missing[0][0]:now,p:at,wait:0},lost=level===2?0:4};
 $('#penMagnet').onclick=()=>{magnet=!magnet;keep();start(index)};
 $('#penModel').onclick=()=>{model=!model;keep();buttons();turned()};
+$('#penDone').onclick=()=>{if(!won&&!finger){now=strokes.length;finish()}};
 $('#penUndo').onclick=()=>{if(!won&&!pause&&!finger){ink.pop();stray=0;idle=0;judge()}};
 $('#penAgain').onclick=()=>start(index);
 $('#penNext').onclick=()=>start(index+1);
 
 /* ---------- time and picture ---------- */
 function step(dt){
-  time+=dt;lost=max(0,lost-dt);stray=max(0,stray-dt);$('#penUndo').classList.toggle('on',stray>0);
+  time+=dt;lost=max(0,lost-dt);stray=max(0,stray-dt);$('#penUndo').classList.toggle('on',stray>0);$('#penDone').hidden=level!==2||!ink.length||!!won;
   if(pause&&(pause-=dt)<=0){word++;begin()}
-  if(!finger&&!won&&!pause&&!demo&&(idle+=dt)&&!(free()&&ink.length)&&idle>(guide()===2?2:9)){demo={i:now,p:at,wait:0};if(guide()<2)lost=2.5}
-  if(demo){const s=strokes[demo.i];if(!s)demo=null;else if((demo.p+=dt*850/GAP)>=s.length-1){demo.p=s.length-1;if((demo.wait+=dt)>.5){demo=null;idle=guide()===2?-2:-6}}}
+  if(!finger&&!won&&!pause&&!demo&&(idle+=dt)&&!(free()&&ink.length)&&level!==2&&idle>(guide()===2?2:9)){demo={i:now,p:at,wait:0};if(guide()<2)lost=2.5}
+  if(demo){const s=strokes[demo.i];if(!s)demo=null;else if((demo.p+=dt*850/GAP)>=s.length-1){demo.p=s.length-1;if(level===2&&demo.i<strokesOf(it.words[word],script).length-1)demo={i:demo.i+1,p:0,wait:0};else if((demo.wait+=dt)>.5){demo=null;idle=guide()===2?-2:-6}}}
   for(const s of stars){s.age+=dt;if(s.age>0){const m=min(view.w,view.h);s.x+=s.vx*m*dt;s.y+=s.vy*m*dt;s.vy+=1.1*dt}}stars=stars.filter(s=>s.age<1.6);
 }
 function turned(){const o=view;fit();ink=ink.map(l=>l.map(([x,y])=>spot([(x-o.x)/o.k,(o.y-y)/o.k])))}   // same drawing, new size
@@ -194,7 +197,7 @@ function paint(){
     else{if(lost){c.strokeStyle=color;c.lineWidth=3;c.globalAlpha=.6;c.beginPath();c.arc(...b,r*(1.4+time*1.5%1),0,TAU);c.stroke();c.globalAlpha=1}
       c.fillStyle='#fff';c.beginPath();c.arc(...b,r+4,0,TAU);c.fill();c.fillStyle=color;c.beginPath();c.arc(...b,r,0,TAU);c.fill()}
   }
-  if(demo){const p=strokes[demo.i],[a,e]=spot(p[round(demo.p)]),z=max(52,min(w,h)*.13);c.globalAlpha=.9;if(!it.who){pen(c,color+'66',max(6,66*k));line(c,p.slice(demo.i===now?at:0,round(demo.p)+1).map(spot))}face(c,'👆',a+z*.08,e+z*.5,z);c.globalAlpha=1}
+  if(demo){const p=strokes[demo.i],[a,e]=spot(p[round(demo.p)]),z=max(52,min(w,h)*.13);c.globalAlpha=.9;if(!it.who){pen(c,color+'66',max(6,66*k));if(level===2)strokes.slice(0,demo.i).forEach(q=>line(c,q.map(spot)));line(c,p.slice(demo.i===now?at:0,round(demo.p)+1).map(spot))}face(c,'👆',a+z*.08,e+z*.5,z);c.globalAlpha=1}
   for(const q of stars)if(q.age>0){c.globalAlpha=min(1,(1.6-q.age)*2);face(c,'⭐',q.x,q.y,max(20,min(w,h)*.05))}c.globalAlpha=1;
 }
 function frame(t){raf=0;if(cur!=='writing'){finger=null;return}const dt=min(.05,(t-last)/1000);last=t;step(dt);paint();raf=requestAnimationFrame(frame)}

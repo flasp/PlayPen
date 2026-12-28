@@ -41,12 +41,16 @@ def play_write(pg, shot=lambda n: None, everything=True):
     p = path(1); touch('Start', *p[a]); touch('Move', *p[-1]); assert st('now') == 0, 'the loop was skipped'; touch('End'); run(.1); shot('write-l-lifted')
     a = st('at'); touch('Start', *p[a]); [touch('Move', *q) for q in p[a::5] + p[-1:]]; touch('End'); assert st('now') == 1; [stroke() for _ in range(st('strokes.length') - 1)]; assert st('won'); run(.4); assert fits('#penEnd .btn'); shot('write-l-done')
     pg.click('#penNext'); assert st('index') == 12 and not st('won'); pg.click('#writing [data-go=write]'); assert pg.locator('#writeGrid .got').count() == 1; pick('#writeScript', 0); assert pg.locator('#writeGrid .got').count() == 0; pick('#writeScript', 1)
-    # on my own: nothing but the ball, and the line comes back for a finger that got lost
-    pick('#writeLevels', 2); cards.nth(0).click(); run(1); assert st('lost') == 0; shot('write-own-start'); p = path(1); touch('Start', *p[0]); touch('Move', p[0][0], 3); touch('Move', o['width'] - 4, 4); assert st('lost') > 0; run(.1); shot('write-own-lost'); touch('End'); run(3)
-    text('write-own'); run(.3); shot('write-own-done'); pg.evaluate('goBack()')
+    # on my own: blank paper, the ink stays exactly where the finger went, and the child says when it is done
+    pick('#writeLevels', 2); cards.nth(19).click(); run(12); assert not st('demo') and st('lost') == 0 and not pg.locator('#penDone').is_visible(); shot('write-own-start')
+    q = [(30 + i * 9, o['height'] - 30 - i % 7 * 11) for i in range(20)]; touch('Start', *q[0]); [touch('Move', *x) for x in q[1:]]; touch('End'); run(.1)
+    assert not st('won') and js("q=>q.every(([x,y])=>Write.state.ink[0].some(p=>Math.hypot(p[0]-x,p[1]-y)<1.5))", q), 'the ink left the finger'; assert fits('#writing .jbar .btn') and pg.locator('#penDone').is_visible(); shot('write-own-free')
+    pg.click('#penUndo'); run(.1); assert not st('ink.length') and not pg.locator('#penDone').is_visible(); pg.click('#penHint'); seen = set()
+    for _ in range(80): run(.1); seen.add(js('Write.state.demo?.i'))
+    assert seen == {0, 1, None}, seen; stroke(); run(3); shot('write-own'); pg.click('#penDone'); run(.4); assert st('won') and not pg.locator('#penDone').is_visible() and fits('#penEnd .btn'); shot('write-own-done'); pg.evaluate('goBack()'); assert pg.locator('#writeGrid .got').count() == 1
     # a row of the same letter; a model that can be hidden, and stays hidden
     pick('#writeLevels', 1); pick('#writeTabs', 0); cards.nth(0).click(); run(.1); assert 3 <= st('strokes.length') <= 5; shot('write-row'); pg.evaluate('goBack()')
-    pick('#writeLevels', 2); cards.nth(0).click(); run(.1); assert fits('#writing .jbar .btn') and st('model') and st('view.top') > 0 and 3 <= st('strokes.length') <= 5; shot('write-model'); stroke(part=.5); a = st('at'); pg.click('#penModel'); run(.1); assert st('view.top') == 0 and st('at') == a; pg.evaluate('goBack()'); cards.nth(1).click(); assert not st('model'); pg.click('#penModel'); pg.evaluate('goBack()')
+    pick('#writeLevels', 2); cards.nth(0).click(); run(.1); assert fits('#writing .jbar .btn') and st('model') and st('view.top') > 0 and 3 <= st('strokes.length') <= 5; shot('write-model'); stroke(part=.5); pg.click('#penModel'); run(.1); assert st('view.top') == 0 and st('ink.length') == 1; pg.evaluate('goBack()'); cards.nth(1).click(); assert not st('model'); pg.click('#penModel'); pg.evaluate('goBack()')
     # without the ball: a shaky word counts, half a word or a scribble does not, and undo helps
     pick('#writeLevels', 3); cards.nth(1).click(); run(.1); pg.click('#penMagnet'); assert not st('magnet') and st('strokes.length') == 2 and fits('#writing .jbar .btn'); p = path()
     touch('Start', *p[0]); [touch('Move', *q) for q in p[1:len(p) * 2 // 3]]; touch('End'); assert not st('won') and st('missing.length'); run(3); shot('write-free-half'); pg.click('#penUndo'); assert not st('ink.length')
@@ -56,7 +60,7 @@ def play_write(pg, shot=lambda n: None, everything=True):
         if not i: assert not st('won') and {m[0] for m in st('missing')} == {1}, 'a t without its bar counts'
     assert st('won'); run(.6); shot('write-free-done'); pg.evaluate('goBack()'); cards.nth(2).click(); assert not st('magnet'); pg.click('#penMagnet'); assert st('magnet'); pg.evaluate('goBack()')
     # everything can be written to the end
-    todo = [(l, s, g, t) for l in range(6) for s in (0, 1) for g in ((0, 1) if l > 2 else (0,)) for t in (range(3) if l in (1, 2) else (None,))] if everything else [(l, 1, 0, None) for l in (0, 3, 4, 5)]
+    todo = [(l, s, g, t) for l in (0, 1, 3, 4, 5) for s in (0, 1) for g in ((0, 1) if l > 2 else (0,)) for t in (range(3) if l == 1 else (None,))] if everything else [(l, 1, 0, None) for l in (0, 3, 4, 5)]
     for l, s, g, t in todo:
         if l == 0 and s: continue
         pick('#writeLevels', l); pick('#writeScript', s); pick('#writeLang', g)

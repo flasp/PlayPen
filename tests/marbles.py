@@ -37,7 +37,7 @@ def play_marbles(pg, shot=lambda n: None):
     pg.evaluate('goBack()'); free(); assert lines() == 2, 'the ramps are lost'; r_ = pg.locator('#runClear').bounding_box(); pg.click('#runClear'); assert lines() == 2, 'a short tap clears all'
     # sixty long ramps and an hour of marbles: it stays quick
     for i in range(60): draw([[.02 + .015 * i, .2], [.1 + .013 * i, .5], [.02 + .015 * i, .9]])
-    ms = js("()=>{for(let i=0;i<2400;i++)Marbles.step(1/240);const t=performance.now();for(let i=0;i<240;i++)Marbles.step(1/240);return performance.now()-t}"); print('one second of 60 ramps takes', round(ms), 'ms'); shot('run-free-full'); assert ms < 400
+    ms = js("()=>{for(let i=0;i<2400;i++)Marbles.step(1/240);const t=performance.now();for(let i=0;i<240;i++)Marbles.step(1/240);return performance.now()-t}"); print('one second of 60 ramps takes', round(ms), 'ms'); run(0); shot('run-free-full'); assert ms < 400
     pg.mouse.move(r_['x'] + 20, r_['y'] + 20); pg.mouse.down(); pg.wait_for_timeout(1700); pg.mouse.up(); assert lines() == 0; js("()=>{for(let i=0;i<240*3600;i++)Marbles.step(1/240)}"); assert js("Marbles.game.balls.length<40&&Marbles.game.flowers.length<=40&&Marbles.game.bits.length<200"); run(1); shot('run-free-hour')
     pg.evaluate('goBack()'); free(); assert lines() == 0; pg.evaluate('goBack()')
     js("()=>{window.requestAnimationFrame=__raf;__raf(__next)}"); pg.wait_for_timeout(100); pg.locator('#pickGrid .card').nth(1).click(); pg.wait_for_timeout(700); assert js("Marbles.game.t") > .2, 'the game stands still'; pg.click('#run [data-go=home]'); pg.locator('#home').wait_for()

@@ -171,6 +171,7 @@ function face(c,x,y,z,mood){   // two eyes and a mouth
   c.beginPath();if(mood==='no')c.arc(x,y+.32*z,.1*z,0,TAU);else c.arc(x,y+.12*z,.17*z,.3,TAU/2-.3);c.stroke();
 }
 function bucket(c,k,party){
+  c.lineJoin='round';
   const j=jelly(k.hop),x=k.x+(k.no<.6?sin(k.no*32)*.12:0),y=k.y-(party?abs(sin(party*6))*.35:0),{top,foot,tall}=BUCKET,h=tall*(1-j*.3);
   c.fillStyle='#4632201c';c.beginPath();c.ellipse(k.x,k.y+.06,foot*1.25,.16,0,0,TAU);c.fill();
   c.strokeStyle=INK;c.lineWidth=.1;c.beginPath();c.ellipse(x,y-h,top,.24,0,0,TAU);c.fillStyle=MARBLE[k.c][1];c.fill();c.stroke();

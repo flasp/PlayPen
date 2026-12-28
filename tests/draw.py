@@ -10,33 +10,33 @@ def play_draw(pg, shot=lambda n: None):
     def tool(n):   # a brush or a stamp by its name
         if n == 'eraser': pg.click('#eraser'); return
         pg.evaluate('shut()'); pg.click('#toolBtn'); pg.click(f'#toolBox [aria-label={n}]'); assert pg.evaluate('tool==="stamp"?stampNow:tool') == n and pg.locator('#toolBox').is_hidden()
-    def size(i): pg.evaluate('shut()'); pg.click('#toolBtn'); pg.click(f'#toolBox [aria-label="Size {i + 1}"]'); assert pg.evaluate('sizeIdx') == i
+    def size(i): pg.evaluate('shut()'); pg.click('#sizeBtn'); pg.click(f'#sizeBox [aria-label="Size {i + 1}"]'); assert pg.evaluate('sizeIdx') == i
     def color(c):
         pg.evaluate('shut()'); pg.click('#colorBtn'); pg.locator('#colorBox .sw').nth(pg.evaluate('c=>COLORS.indexOf(c)', c)).click(); assert pg.evaluate('color') == c and pg.locator('#colorBox').is_hidden()
-    def paper(i): pg.click('#colorBtn'); pg.locator('#colorBox .wide').nth(i + 1).click()
+    def paper(i): pg.click('#colorBtn'); pg.locator('#colorBox .wide').nth(i).click()
     see = lambda x, y: pg.evaluate(f'([x,y])=>({SEE})(x,y)', [x, y]); count = lambda: pg.evaluate(COUNT)
-    def glitter(on):
-        if pg.evaluate('glitter') != on: pg.click('#colorBtn'); pg.click('#glit'); assert pg.locator('#colorBox').is_visible(); pg.click('#colorBtn')
+    def kind(k): pg.evaluate('shut()'); pg.click('#kindBtn'); pg.click(f'#kindBox [aria-label={k}]'); assert pg.evaluate('colorKind') == k and pg.locator('#kindBox').is_hidden()
+    def glitter(on): kind('glitter' if on else 'flat')
     def reopen(): pg.click('#panel [data-go=home]'); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).click(); pg.click('#editArt'); pg.locator('#editor').wait_for()
     saved = lambda: pg.evaluate('dbAll().then(a=>a.length)')
     first = saved()
 
     # a new drawing takes the shape of the screen, also when it is turned, until something is drawn; the bar is slim
     s = pg.viewport_size; w, h = s['width'], s['height']; ratio = lambda: pg.evaluate('PW/PH')
-    pg.click('[data-go=draw]'); pg.locator('#editor').wait_for(); r = pg.locator('#wrap').bounding_box(); assert r['width'] * r['height'] > .84 * w * h, ('drawing area too small', r)
+    pg.click('[data-go=draw]'); pg.locator('#editor').wait_for(); r = pg.locator('#wrap').bounding_box(); assert r['width'] * r['height'] > .84 * w * h, ('drawing area too small', r); assert pg.locator('#panel > button').evaluate_all('b=>b.map(e=>e.id||e.dataset.go)') == ['colorBtn', 'toolBtn', 'sizeBtn', 'kindBtn', 'eraser', 'undo', 'clear', 'home']
     was = ratio(); pg.set_viewport_size({'width': h, 'height': w}); pg.wait_for_function('r=>(PW>PH)!==(r>1)', arg=was); tap(300, 300); turned = ratio()
     pg.set_viewport_size(s); pg.wait_for_timeout(200); assert ratio() == turned and count() > 0, 'turning the screen changed a drawing'
     r = pg.locator('#wrap').bounding_box(); assert r['x'] >= 0 and r['x'] + r['width'] <= w and r['y'] >= 0 and r['y'] + r['height'] <= h
     reopen(); assert abs(ratio() - turned) < .01 and count() > 0; pg.click('#panel [data-go=home]'); pg.locator('#home').wait_for(); pg.evaluate(f'dbAll().then(a=>Promise.all(a.slice({first}).map(r=>dbDel(r.id))))')
     pg.click('[data-go=draw]'); pg.locator('#editor').wait_for()
-    for btn, box in (('#colorBtn', '#colorBox'), ('#toolBtn', '#toolBox')):
-        pg.click(btn); shot('draw' + box[1:]); assert pg.locator('.box:visible').count() == 1
+    for btn, box in [(f'#{n}Btn', f'#{n}Box') for n in ('color', 'tool', 'size', 'kind')]:
+        pg.evaluate('shut()'); pg.click(btn); shot('draw' + box[1:]); assert pg.locator('.box:visible').count() == 1
         for b in pg.locator(f'{box} .btn, #panel .btn:visible').all():
             r = b.bounding_box(); assert r['width'] >= 43 and r['height'] >= 43 and r['x'] >= 0 and r['y'] >= 0 and r['x'] + r['width'] <= w and r['y'] + r['height'] <= h, (box, r)
     assert pg.locator('#colorBox .sw').count() == 24
     # the eraser goes back to the brush from before; the trash needs a long press
     pg.evaluate('shut()'); tool('crayon'); tool('eraser'); color('#1e88e5'); assert pg.evaluate('tool') == 'crayon'; tool('eraser'); pg.click('#toolBtn'); assert pg.evaluate('tool') == 'crayon' and pg.locator('#toolBox').is_visible()
-    tool('marker'); line(300, 300, 900, 300); n = count(); pg.click('#toolBtn'); pg.click('#toolBox .hold'); assert count() == n; pg.locator('#toolBox .hold').click(delay=1700); assert count() == 0 and pg.locator('#toolBox').is_hidden(); pg.click('#undo'); assert count() == n
+    tool('marker'); line(300, 300, 900, 300); n = count(); pg.click('#clear'); assert count() == n; pg.locator('#clear').click(delay=1700); assert count() == 0; pg.click('#undo'); assert count() == n
 
     # from here on the classic paper, for known places on it
     pg.evaluate("setSize(W,H);fitStage();hist.length=0")
@@ -61,6 +61,14 @@ def play_draw(pg, shot=lambda n: None):
         glitter(True); tool('fill'); color(c); tap(300, 500); assert pg.evaluate("new Set(new Uint32Array(pc.getImageData(0,0,780,H).data.buffer)).size") > 50, c
         assert see(1200, 500) == [255, 255, 255], 'leaked through the line'
         glitter(False); color('#26c6da'); tap(303, 507); left = pg.evaluate("(()=>{const d=pc.getImageData(0,0,780,H).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]!==38||d[i+1]!==198)n++;return n})()"); assert left < 780, ('glitter not filled again', c, left)
+
+    # neon: bright in the middle, a glow around it that is as strong after going over the line again; stamps are outlines
+    keep = pg.evaluate("window.__keep=pc.getImageData(0,0,PW,PH),0"); kind('neon'); size(3); color('#1e88e5')
+    for n in ('marker', 'crayon', 'water', 'rainbow'):
+        pg.evaluate('pc.clearRect(0,0,PW,PH)'); tool(n); line(300, 500, 1300, 500); far = see(800, 540); assert see(800, 500) != [255, 255, 255] and far != [255, 255, 255] and see(800, 620) == [255, 255, 255], (n, far)
+    pg.evaluate('pc.clearRect(0,0,PW,PH)'); tool('marker'); pg.mouse.move(*at(300, 500)); pg.mouse.down(); pg.mouse.move(*at(1300, 500), steps=5); once = see(800, 540); pg.mouse.move(*at(300, 500), steps=7); pg.mouse.up(); assert see(800, 540) == once, 'the glow piles up'
+    tool('heart'); tap(800, 200); assert see(800, 200)[2] > 200 and count() > 0; tool('fill'); tap(100, 900); assert see(60, 960)[2] > 240, 'neon bucket'
+    glitter(False); pg.evaluate("pc.putImageData(__keep,0,0)")
 
     # black paper: the picture stays, the eraser shows the paper, everything comes back from My Art
     paper(1); assert see(1200, 500) == [33, 33, 33] and see(300, 500) == [38, 198, 218]

@@ -245,13 +245,13 @@ header h2{margin:0;font-size:28px;flex:1}
 #washEnd{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:space-between;padding:0 4%;pointer-events:none}
 #washEnd[hidden]{display:none}
 #washEnd .btn{width:clamp(72px,17vmin,130px);height:clamp(72px,17vmin,130px);border-radius:50%;background:#fdd835;font-size:clamp(36px,8vmin,64px);box-shadow:0 5px 0 rgba(0,0,0,.2);pointer-events:auto}
-#bakery{flex-direction:row;background:#fff}
-#bakery .jbar .btn{background:#eee}
-#bakeStage{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
-#bakeCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#bakeEnd{position:absolute;left:0;right:0;top:50%;translate:0 -50%;display:flex;justify-content:center;gap:12vmin;pointer-events:none}
-#bakeEnd[hidden]{display:none}
-#bakeEnd .btn{width:clamp(84px,20vmin,150px);height:clamp(84px,20vmin,150px);border-radius:50%;background:#fdd835;font-size:clamp(40px,9vmin,70px);box-shadow:0 5px 0 rgba(0,0,0,.2);pointer-events:auto}
+#bakery,#run{flex-direction:row;background:#fff}
+:is(#bakery,#run) .jbar .btn{background:#eee}
+#bakeStage,#runStage{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+#bakeCv,#runCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#bakeEnd,#runEnd{position:absolute;left:0;right:0;top:50%;translate:0 -50%;display:flex;justify-content:center;gap:12vmin;pointer-events:none}
+:is(#bakeEnd,#runEnd,#runHint,#runClear)[hidden]{display:none}
+:is(#bakeEnd,#runEnd) .btn{width:clamp(84px,20vmin,150px);height:clamp(84px,20vmin,150px);border-radius:50%;background:#fdd835;font-size:clamp(40px,9vmin,70px);box-shadow:0 5px 0 rgba(0,0,0,.2);pointer-events:auto}
 #write{background:#eef3ff}
 #write header{flex-wrap:wrap;gap:8px 18px;padding:8px 12px;--b:clamp(43px,9.5vmin,66px)}
 #write header>div{display:flex;gap:5px}
@@ -318,7 +318,7 @@ header h2{margin:0;font-size:28px;flex:1}
   .two .btn{height:var(--b)}
   #blks .zoom{bottom:50px}
   .prog{order:3;width:100%}
-  #jigs,#wash,#bakery,#rescue,#aqPaint,#writing{flex-direction:column}
+  #jigs,#wash,#bakery,#run,#rescue,#aqPaint,#writing{flex-direction:column}
   #aqColors{--b:min(80px,calc((100vw - 40px)/8));grid-template-columns:repeat(8,var(--b));justify-content:center}
   #rescueFires{flex-direction:row}
   #washSteps{flex-direction:row}
@@ -365,6 +365,7 @@ header h2{margin:0;font-size:28px;flex:1}
     <button class="big" data-go="toys" style="--c:#0277bd"><span>🧼</span>Wash</button>
     <button class="big" data-go="town" style="--c:#2e7d32"><span>🏡</span>Town</button>
     <button class="big" data-go="bakes" style="--c:#b45309"><span>🧁</span>Bakery</button>
+    <button class="big" data-go="runs" style="--c:#5e35b1"><svg aria-hidden="true" viewBox="0 0 100 100"><path fill="none" stroke="#ffb03a" stroke-width="9" stroke-linecap="round" d="M7 34 Q40 40 62 58"></path><circle cx="35" cy="22" r="14" fill="#ff5a4f" stroke="#ffffff" stroke-width="4"></circle><path fill="#4fc3ff" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" d="M56 66 H96 L90 95 H62 Z"></path></svg>Marbles</button>
     <button class="big" data-go="rescue" style="--c:#e53935"><span>🚒</span>Rescue</button>
     <button class="big" data-go="space" style="--c:#283593"><span>🚀</span>Space</button>
     <button class="big" data-go="bubbles" style="--c:#0097a7"><svg aria-hidden="true" viewBox="0 0 100 100"><g stroke="#ffffff" stroke-width="4"><circle cx="40" cy="58" r="34" fill="#80deea"></circle><circle cx="78" cy="26" r="18" fill="#f8bbd0"></circle><circle cx="85" cy="70" r="10" fill="#fff59d"></circle></g><path fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" d="M19 54 A22 22 0 0 1 34 38 M69 23 A10 10 0 0 1 76 16"></path></svg>Bubbles</button>
@@ -451,6 +452,12 @@ header h2{margin:0;font-size:28px;flex:1}
     <div id="bakeEnd" hidden><button class="btn" id="bakeAgain" aria-label="Play again">🔁</button><button class="btn" id="bakeNext" aria-label="Next one">➡️</button></div></div>
 </section>
 
+<section id="run" class="screen" hidden>
+  <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="runHint" aria-label="Show me what to do">💡</button><button class="btn" id="runUndo" aria-label="Undo">↩️</button><button class="btn hold" id="runClear" aria-label="Take all ramps away" hidden>🗑️</button></div>
+  <div id="runStage"><canvas id="runCv" aria-label="Draw ramps to lead the marbles into the bucket"></canvas>
+    <div id="runEnd" hidden><button class="btn" id="runAgain" aria-label="Play again">🔁</button><button class="btn" id="runNext" aria-label="Next one">➡️</button></div></div>
+</section>
+
 <section id="rescue" class="screen" hidden>
   <div class="jbar"><button class="btn" data-go="home" aria-label="Home">🏠</button><div id="rescueFires" role="img"></div></div>
   <div class="rescueStage" id="rescueStage"><canvas id="rescueCv"></canvas><svg id="rescueAim" aria-hidden="true"><line/><circle r="20"/></svg>
@@ -510,6 +517,7 @@ header h2{margin:0;font-size:28px;flex:1}
 <script src="wash.js" defer></script>
 <script src="town.js" defer></script>
 <script src="bakery.js" defer></script>
+<script src="marbles.js" defer></script>
 <script src="rescue.js" defer></script>
 <script src="space.js" defer></script>
 <script src="bubbles.js" defer></script>
@@ -622,7 +630,7 @@ async function go(w){
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-window.goBack=()=>{if(cur==='aqPick'||cur==='aqPaint')Aqua.back();else if(cur==='viewer')go('art');else if(cur==='kid')go('who');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur==='jigs')go('puzzles');else if(cur==='wash')go('toys');else if(cur==='bakery')go('bakes');else if(cur==='writing')go('write');else if(cur!=='home'&&cur!=='who')go('home')};
+window.goBack=()=>{if(cur==='aqPick'||cur==='aqPaint')Aqua.back();else if(cur==='viewer')go('art');else if(cur==='kid')go('who');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur==='jigs')go('puzzles');else if(cur==='wash')go('toys');else if(cur==='bakery')go('bakes');else if(cur==='run')go('runs');else if(cur==='writing')go('write');else if(cur!=='home'&&cur!=='who')go('home')};
 window.saveNow=saveNow;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
@@ -655,7 +663,8 @@ const PICK={
   blocks:['Pick something to build',()=>MODELS,m=>thumb(m,480,300),m=>store.get('blk:'+m.n,[]).length===m.v.length,i=>openBlk(i)],
   puzzles:['Pick a puzzle',()=>JIGSAWS,j=>jigThumb(j,480,300),j=>store.get('jig:'+j.n,[]).length===j.p.length,i=>openJig(i),j=>j.p.length],
   toys:['Pick a toy to wash',()=>TOYS,d=>toyThumb(d,480,300),d=>washWon(d),i=>openWash(i),d=>d.big&&'Big'],
-  bakes:['Who is hungry?',()=>BAKES,l=>bakeCard(l),l=>baked(l),i=>openBake(i),l=>BAKES.indexOf(l)+1]
+  bakes:['Who is hungry?',()=>BAKES,l=>bakeCard(l),l=>baked(l),i=>openBake(i),l=>BAKES.indexOf(l)+1],
+  runs:['Where will the marble go?',()=>Marbles.ALL,l=>Marbles.card(l),l=>Marbles.won(l),i=>Marbles.open(Marbles.ALL[i]),l=>Marbles.ALL.indexOf(l)||'∞']
 };
 function buildPicker(w){
   const[title,list,pic,won,open,size]=PICK[w],g=$('#pickGrid');$('#pickTitle').textContent=title;g.innerHTML='';g.scrollTop=0;

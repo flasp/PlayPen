@@ -29,16 +29,16 @@ def play_bubbles(pg, shot=lambda n: None):
     assert min(sides[:4]) > 20 and sides[4] == 0, sides
     clear(); giants = js("()=>{Bubbles.giant=3;let n=0,had=null;for(let t=0;t<30*120;t++){Bubbles.step(1/30);const g=Bubbles.bubbles.find(b=>b.r>=Bubbles.biggest());if(g&&g!==had)n++;had=g||had}Bubbles.giant=1e9;return n}"); assert 3 <= giants <= 14, giants
     clear(); js("()=>{Bubbles.drift(Bubbles.biggest(),1);const b=Bubbles.bubbles[0];b.x=$('#bubCv').clientWidth/2;b.y=$('#bubCv').clientHeight/2}"); run(0); shot('bubbles-drift'); touch('Start', (w / 2 + .15 * m, h / 2)); assert count() == 14, count(); touch('End')
-    # fifteen chimes that ring for seconds, each on the pentatonic scale; a melody never repeats a note at once; the sound button silences all and stays off for next time
+    # fifteen chimes that ring for seconds, each on the pentatonic scale; every bubble rings once, also one with a surprise, and no note comes twice in a row; the sound button silences all and stays off for next time
     pg.wait_for_function("Bubbles.chimes?.filter(Boolean).length===15", polling=100)
     for k, hz, peak, late in js("""()=>Bubbles.chimes.map((b,k)=>{const d=b.getChannelData(0),f=Bubbles.hz(k),R=b.sampleRate,at=q=>{let c=0,s=0;for(let i=R;i<R*2;i++){c+=d[i]*Math.cos(6.283185*q*i/R);s+=d[i]*Math.sin(6.283185*q*i/R)}return Math.hypot(c,s)},rms=(a,z)=>Math.sqrt(d.slice(a*R,z*R).reduce((n,v)=>n+v*v,0)/(z-a)/R);
       return[k,at(f)>5*Math.max(at(f*1.06),at(f/1.06))?f:0,d.reduce((n,v)=>Math.max(n,Math.abs(v)),0),rms(2.5,3.5)/rms(.1,1)]})"""):
         assert hz and round(12 * math.log2(hz / 440) + 69) % 12 in (0, 2, 4, 7, 9) and .2 < peak < 1.6 and late > .05, (k, hz, peak, late)
     js("()=>{window.__rung=[];const f=AudioContext.prototype.createBufferSource;AudioContext.prototype.createBufferSource=function(){const s=f.call(this);setTimeout(()=>__rung.push(Bubbles.chimes.indexOf(s.buffer)));return s}}")
     def blow(n=8, wait=200):
-        js("window.__rung=[]"); js("async([n,wait])=>{for(let i=0;i<n;i++){const b={x:200,y:200,r:.04*Math.min($('#bubCv').clientWidth,$('#bubCv').clientHeight),tint:0,toy:null};Bubbles.bubbles=[b];Bubbles.pop(b);await new Promise(r=>setTimeout(r,wait))}}", [n, wait]); return js("__rung")
-    tune = blow(); assert 8 <= len(tune) <= 16 and all(a != b for a, b in zip(tune, tune[1:])) and len(set(tune)) >= 3, tune
-    assert 1 < len(blow(60, 0)) < 20 and js("Bubbles.voices.length") <= 16, 'too many chimes at once'
+        js("window.__rung=[]"); js("async([n,wait])=>{for(let i=0;i<n;i++){const b={x:200,y:200,r:.04*Math.min($('#bubCv').clientWidth,$('#bubCv').clientHeight),tint:0,toy:i%2?1:null};Bubbles.bubbles=[b];Bubbles.pop(b);await new Promise(r=>setTimeout(r,wait))}}", [n, wait]); return js("__rung")
+    tune = blow(); assert len(tune) == 8 and all(a != b for a, b in zip(tune, tune[1:])) and len(set(tune)) >= 3, tune
+    assert len(blow(60, 0)) == 60 and js("Bubbles.voices.length") <= 16, 'one bubble, one chime, also in a quick swipe'
     pg.click('#bubSound'); assert pg.locator('#bubSound').get_attribute('aria-checked') == 'false' and not blow() and js("Bubbles.voices.length") == 0, 'rings with the sound off'; run(0); shot('bubbles-quiet')
     # small sounds high and big low; scribbling cannot fill the screen; left alone it empties, but never quite
     assert js("[.028,.06,.27].map(k=>Bubbles.note(k*Math.min($('#bubCv').clientWidth,$('#bubCv').clientHeight)))") == [14, 9, 0]

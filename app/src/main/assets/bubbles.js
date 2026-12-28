@@ -35,7 +35,7 @@ function pop(b,quiet){
   const i=bubbles.indexOf(b);if(i<0)return;bubbles.splice(i,1);
   const n=round(min(14,7+b.r/12));drops.push({x:b.x,y:b.y,r:b.r,age:0,tint:b.tint,n,turn:some(0,TAU)});
   if(quiet)return;
-  sing(b.r,b.toy!=null);
+  sing(b.r);
   if(b.toy!=null){toys.push({i:b.toy,x:b.x,y:b.y,s:max(b.r*1.15,small()*1.3),vx:some(-.12,.12)*m,vy:-.45*m,rot:0,vr:some(-3,3),rest:0})}
   if(b.r>=biggest())for(let k=0;k<14;k++){const a=k/14*TAU+some(-.2,.2),v=some(.35,.8)*m;add(b.x+cos(a)*b.r*.5,b.y+sin(a)*b.r*.5,some(.028,.055)*m,{vx:cos(a)*v,vy:sin(a)*v})}
 }
@@ -84,18 +84,16 @@ async function makeChimes(){   // recorded once, echo included, so that a tablet
     chimes[k]=await o.startRendering();
   }
 }
-function fade(v,s){v.gain.gain.setTargetAtTime(0,ac.currentTime,s/4);v.src.stop(ac.currentTime+s)}
+function fade(v,s,t=ac.currentTime){v.gain.gain.setTargetAtTime(0,t,s/4);v.src.stop(t+s)}
 function hush(){voices.forEach(v=>fade(v,.6));voices=[];nextAt=0}
 function ring(k,vol,wait=0){
   if(!ac||!loud||!chimes?.[k])return;if(!out||out.context!==ac){out=ac.createDynamicsCompressor();out.connect(ac.destination)}   // many chimes at once stay soft
-  const src=ac.createBufferSource(),gain=ac.createGain(),v={src,gain};src.buffer=chimes[k];gain.gain.value=vol;src.connect(gain);gain.connect(out);src.start(ac.currentTime+wait);
-  src.onended=()=>{gain.disconnect();voices=voices.filter(q=>q!==v)};voices.push(v);if(voices.length>VOICES)fade(voices.shift(),.5);
+  const src=ac.createBufferSource(),gain=ac.createGain(),v={src,gain,at:ac.currentTime+wait};src.buffer=chimes[k];gain.gain.value=vol;src.connect(gain);gain.connect(out);src.start(ac.currentTime+wait);
+  src.onended=()=>{gain.disconnect();voices=voices.filter(q=>q!==v)};voices.push(v);if(voices.length>VOICES){const old=voices.shift();fade(old,.5,max(ac.currentTime,old.at+.4))}   // the oldest makes room, but is heard first
 }
-const other=k=>{k=[0,-2,2,-1,1,-3,3,4,-4].map(d=>k+d).find(n=>n>=0&&n<15&&!sung.includes(n));sung=[k,...sung].slice(0,3);return k};   // no note comes back right away: that turns any order into a tune
-function sing(r,toy){
-  if(!ac)return;const t=max(ac.currentTime,nextAt),wait=t-ac.currentTime;if(wait>.7)return;   // a swipe through many bubbles becomes a run of notes, not a crash
-  nextAt=t+.13;const k=other(note(r));ring(k,.28,wait);
-  for(let i=0,at=wait;i<(toy?3:wait?0:1);i++)ring(other(k+round(some(-3,3))),some(.06,.12),at+=some(.16,.38));   // the pipes beside it swing along softly
+function sing(r){   // one bubble, one note; no note comes back right away, so that popping many in any order makes a tune
+  if(!ac)return;const base=note(r),k=[0,-2,2,-1,1,-3,3].map(d=>base+d).find(n=>n>=0&&n<15&&!sung.includes(n)),wait=max(0,nextAt-ac.currentTime);
+  sung=[k,...sung].slice(0,3);ring(k,.28,wait);nextAt=ac.currentTime+wait+max(.045,.13-wait*.12);   // a swipe through many bubbles becomes a run of notes, quicker the more there are
 }
 function setSound(on){loud=on;if(!on)hush();$('#bubSound').textContent=on?'🔊':'🔇';$('#bubSound').setAttribute('aria-checked',on)}
 $('#bubSound').onclick=()=>{setSound(!loud);store.set('bubSound',loud);if(loud)ring(5,.28)};

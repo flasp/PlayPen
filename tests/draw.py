@@ -70,6 +70,21 @@ def play_draw(pg, shot=lambda n: None):
     tool('heart'); tap(800, 200); assert see(800, 200)[2] > 200 and count() > 0; tool('fill'); tap(100, 900); assert see(60, 960)[2] > 240, 'neon bucket'
     glitter(False); pg.evaluate("pc.putImageData(__keep,0,0)")
 
+    # magic mirror: every brush, stamp and the bucket come back in 12 places, on any shape of paper; undo takes them all; not on coloring pages
+    def mirror(): pg.click('#toolBtn'); pg.click('#mirrorBtn')
+    spots = lambda x, y: pg.evaluate("([x,y])=>around(x,y).map(p=>p.slice(0,2).map(Math.round)).filter(([x,y])=>x>=0&&y>=0&&x<PW&&y<PH)", [x, y])
+    pg.evaluate('pc.clearRect(0,0,PW,PH)'); mirror(); assert pg.locator('#axes').is_visible(); size(2)
+    for k in ('flat', 'neon'):
+        for n in ('crayon', 'marker', 'water', 'rainbow', 'sparkle', 'star', 'eraser'):
+            kind(k); color('#1e88e5'); pg.evaluate("pc.clearRect(0,0,PW,PH)" if n != 'eraser' else "pc.fillStyle='#e53935',pc.fillRect(0,0,PW,PH)"); clean = see(5, 5); tool(n)
+            if n == 'star': tap(900, 300)
+            else: line(900, 300, 1000, 280)
+            near = "([x,y])=>{const d=pc.getImageData(x-50,y-50,100,100).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>99;return n}"
+            got = [pg.evaluate(near, p) for p in spots(900, 300)]; assert len(got) == 12 and (max(got) < 10000 if n == 'eraser' else min(got) > 50), (k, n, got); assert see(5, 5) == clean
+    kind('flat'); pg.evaluate('pc.clearRect(0,0,PW,PH);hist.length=0'); tool('marker'); line(950, 250, 951, 250); pg.evaluate("pc.fillStyle='#212121';for(const[x,y]of around(1000,400)){pc.fillRect(x-60,y-60,120,120);pc.clearRect(x-45,y-45,90,90)}")
+    tool('fill'); color('#fdd835'); tap(1000, 400); assert all(see(*p) == [253, 216, 53] for p in spots(1000, 400)) and see(5, 5) == [255, 255, 255]; pg.click('#undo'); pg.click('#undo'); assert count() == 0
+    mirror(); assert pg.locator('#axes').is_hidden(); pg.evaluate("pc.putImageData(__keep,0,0)")
+
     # black paper: the picture stays, the eraser shows the paper, everything comes back from My Art
     paper(1); assert see(1200, 500) == [33, 33, 33] and see(300, 500) == [38, 198, 218]
     size(3); tool('eraser'); line(100, 200, 600, 200); assert see(300, 200) == [33, 33, 33]
@@ -85,7 +100,7 @@ def play_draw(pg, shot=lambda n: None):
     pg.click('#panel [data-go=home]'); pg.locator('#home').wait_for()
 
     # coloring page on black paper: the lines turn white, and back
-    pg.click('[data-go=color]'); pg.locator('#pickGrid .card').nth(5).click(); pg.locator('#editor').wait_for(); ink = "lc.getImageData(0,0,W,H).data.reduce((n,v,i)=>n+(i%4===0&&v>200),0)"
+    pg.click('[data-go=color]'); pg.locator('#pickGrid .card').nth(5).click(); pg.locator('#editor').wait_for(); pg.click('#toolBtn'); assert pg.locator('#mirrorBtn').is_hidden(); pg.evaluate('shut()'); ink = "lc.getImageData(0,0,W,H).data.reduce((n,v,i)=>n+(i%4===0&&v>200),0)"
     assert pg.evaluate(ink) == 0; paper(1); assert pg.evaluate(ink) > 5000; glitter(True); tool('fill'); color('#ec407a'); tap(800, 700); shot('draw-page'); paper(0); assert pg.evaluate(ink) == 0; glitter(False)
     pg.click('#panel [data-go=home]'); pg.locator('#home').wait_for(); pg.evaluate(f'dbAll().then(a=>Promise.all(a.slice({first}).map(r=>dbDel(r.id))))')
 

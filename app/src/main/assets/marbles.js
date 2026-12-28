@@ -25,8 +25,8 @@ const LEVELS=[
   {n:'Trading places',pipes:[[.16,'red'],[.84,'blue']],buckets:[[.16,'blue'],[.84,'red']],walls:[[.475,0,.525,1]],tunnels:[[.39,.4,.61,.62],[.61,.4,.39,.62]],hint:[[[.07,.17],[.44,.53]],[[.9,.14],[.62,.49]],[[.39,.72],[.2,.8]],[[.5,.68],[.8,.74]]],up:[[[.06,.35],[.41,.41]],[[.93,.27],[.62,.45]],[[.42,.68],[.27,.8]],[[.56,.68],[.7,.76]]]},
   {n:'The big marble party',pipes:[[.12,'white']],buckets:[[.86,'blue',.04]],walls:[[.23,0,.28,.42],[.52,.6,.57,1]],springs:[[.4,1]],paints:[[.7,.56,'blue']],hint:[[[.07,.47],[.32,.78]],[[.47,.48],[.83,.43]]],up:[[[.02,.37],[.2,.69]]]}
 ];
-// The endless board: marbles of all colors never stop, and every bucket takes them all and counts. buckets [across, color, how far it wanders, down]
-const FREE={n:'Endless marbles',free:true,pipes:[[.24,'white'],[.72,'white']],buckets:[[.12,'red'],[.5,'yellow',0,.46],[.88,'green',0,.66],[.64,'blue']],walls:[[.38,.46,.62,.49],[.76,.66,1,.69]],springs:[[.37,1]],tunnels:[[.9,.83,.36,.2]]};
+// The endless board: marbles of all colors never stop, and every bucket takes them all and counts. Without a ramp they all miss. buckets [across, color, how far it wanders, down]
+const FREE={n:'Endless marbles',free:true,pipes:[[.27,'white'],[.74,'white']],buckets:[[.12,'red'],[.5,'yellow',0,.46],[.9,'green',0,.66],[.56,'blue']],walls:[[.38,.46,.62,.49],[.79,.66,1,.69]],tunnels:[[.9,.83,.1,.28]]};
 const ALL=[FREE,...LEVELS];
 const won=l=>!!store.get('run:'+l.n);
 
@@ -89,7 +89,7 @@ function moveBall(b,dt){
   for(const p of g.paints)if(b.c!==p.c&&hypot(b.x-p.x,b.y-p.y)<HOOP){b.c=p.c;p.hop=0;ring(81);puff(b.x,b.y,10,MARBLE[p.c][0])}
   for(const t of g.tunnels)if(hypot(b.x-t.x,b.y-t.y)<HOOP){puff(b.x,b.y,8,'#d9c2ff');b.x=t.ox;b.y=t.oy;t.hop=0;ring(74);puff(b.x,b.y,8,'#d9c2ff');break}
   for(const k of g.buckets){
-    const over=k.y-BUCKET.tall-b.y,off=k.x-b.x;if((g.l.free||b.c===k.c)&&b.vy>0&&over>-.3&&over<2.4&&abs(off)<2)b.vx+=(off*3-b.vx)*6*dt;   // a near miss still falls in
+    const over=k.y-BUCKET.tall-b.y,off=k.x-b.x;if((g.l.free||b.c===k.c)&&b.vy>0&&over>-.3&&over<2.4&&abs(off)<(g.l.free?1.35:2))b.vx+=(off*3-b.vx)*6*dt;   // a near miss still falls in
     for(const[ax,ay,bx,by]of rims(k)){const[x,y]=near(b.x,b.y,[ax,ay],[bx,by]);touch(b,x,y,R+.08,0)}
     if(abs(b.x-k.x)<BUCKET.top-.1&&b.y>k.y-BUCKET.tall+.25&&b.y<k.y){b.gone=true;
       if(g.l.free){k.hop=0;k.got++;ring(TUNE[k.got%TUNE.length]);puff(b.x,k.y-BUCKET.tall,8,MARBLE[b.c][0]);continue}
@@ -97,7 +97,7 @@ function moveBall(b,dt){
       k.hop=0;if(k.got<NEED){k.got++;rung=-9;ring(67+k.got*3);puff(b.x,k.y-BUCKET.tall,12,'#ffd23f');if(g.buckets.every(q=>q.got>=NEED))win()}}
   }
   if(b.gone)return;
-  if(b.y>g.floor-R*.4){b.gone=true;if(b.x>-R-g.ox/g.s&&b.x<g.W+g.ox/g.s){g.flowers.push({x:b.x,age:0,c:some(0,6)|0,tall:some(.5,.95)});if(g.flowers.length>40)g.flowers.shift()}return}
+  if(b.y>g.floor-R*.4){b.gone=true;if(b.x>-R-g.ox/g.s&&b.x<g.W+g.ox/g.s){g.flowers.push({x:b.x+some(-.6,.6),age:0,c:some(0,6)|0,tall:some(.5,.95)});if(g.flowers.length>40)g.flowers.shift()}return}
   if(b.x<-1-g.ox/g.s||b.x>g.W+1+g.ox/g.s){b.gone=true;return}
   if(hypot(b.x-b.px,b.y-b.py)>.35){b.px=b.x;b.py=b.y;b.still=0}else if((b.still+=dt)>1.8)lose(b);   // stuck: it makes room by itself
   if(b.age>25)lose(b);
@@ -177,7 +177,7 @@ function bucket(c,k,party){
   c.strokeStyle=INK;c.lineWidth=.1;c.beginPath();c.ellipse(x,y-h,top,.24,0,0,TAU);c.fillStyle=MARBLE[k.c][1];c.fill();c.stroke();
   c.beginPath();c.moveTo(x-top,y-h);c.lineTo(x-foot,y-.1);c.quadraticCurveTo(x-foot,y,x-foot+.15,y);c.lineTo(x+foot-.15,y);c.quadraticCurveTo(x+foot,y,x+foot,y-.1);c.lineTo(x+top,y-h);c.ellipse(x,y-h,top,.24,0,0,TAU/2);c.fillStyle=MARBLE[k.c][0];c.fill();c.stroke();
   mark(c,x-.72,y-h*.62,.2,k.c);mark(c,x+.72,y-h*.62,.2,k.c);face(c,x,y-h*.62,.95,party||k.hop<.8?'happy':k.no<.8?'no':'');
-  if(k.free){box(c,x-.5,y-.56,1,.46,.23,'#fff',.06);c.fillStyle='#33231b';c.font='800 .4px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(k.got,x,y-.32)}
+  if(k.free){const wide=max(1,.27*(k.got+'').length+.2);box(c,x-wide/2,y-.56,wide,.46,.23,'#fff',.06);c.fillStyle='#33231b';c.font='800 .4px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(k.got,x,y-.32)}
   else for(let i=0;i<NEED;i++)disc(c,x+(i-1)*.46,y-.3,.16,i<k.got?'#ffd23f':'#ffffffa0',.06);
 }
 function pipe(c,p,top){

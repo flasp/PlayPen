@@ -31,7 +31,7 @@ def play_marbles(pg, shot=lambda n: None):
     assert pg.locator('.got').count() == 12
     # the endless board: four buckets that take every color and count, no end, nothing piles up, and the ramps are still there the next time
     free = lambda: pg.locator('#pickGrid .card').nth(0).click(); free(); assert pg.locator('#runClear').is_visible() and not pg.locator('#runHint').is_visible() and lines() == 0
-    left = [[[.32, .33], [.12, .62]]]; mid = [[[.8, .16], [.58, .3]]]
+    run(30); assert not any(got()), 'marbles go in without a ramp'; left = [[[.35, .33], [.14, .62]]]; mid = [[[.8, .16], [.58, .3]]]
     run(3); shot('run-free-empty'); [draw(l, .1) for l in left + mid]; run(20); shot('run-free'); a = got(); assert a[0] > 3 and a[1] > 3, a
     draw([[.33, .55], [.24, .7]]); pg.click('#runUndo'); run(120); assert sum(got()) > 80 and not won() and js("Marbles.game.balls.length") < 40, (got(), js("Marbles.game.balls.length"))
     pg.evaluate('goBack()'); free(); assert lines() == 2, 'the ramps are lost'; r_ = pg.locator('#runClear').bounding_box(); pg.click('#runClear'); assert lines() == 2, 'a short tap clears all'

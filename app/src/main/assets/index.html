@@ -708,7 +708,9 @@ const GR=256,grainAt=new Int8Array(GR*GR),grainCv=document.createElement('canvas
   $('#editor').style.setProperty('--grain',`url(${grainCv.toDataURL()})`) }
 const grain=pc.createPattern(grainCv,'repeat');
 function ink(g,style,draw){g.fillStyle=g.strokeStyle=style;draw();if(colorKind==='glitter'&&tool!=='eraser'){g.fillStyle=g.strokeStyle=grain;draw()}}
-function twinkle(x,y){const i=document.createElement('i');i.className='tw';i.style.left=x/PW*100+'%';i.style.top=y/PH*100+'%';i.onanimationend=()=>i.remove();wrap.append(i)}
+function twinkle(x,y){
+  if(Math.random()*{two:4,six:12}[way]>1||wrap.querySelectorAll('.tw').length>40)return;   // as many with mirrors as without: hundreds at once make the brush lag
+  const i=document.createElement('i');i.className='tw';i.style.left=x/PW*100+'%';i.style.top=y/PH*100+'%';i.onanimationend=()=>i.remove();wrap.append(i)}
 
 /* ---------- editor ---------- */
 function setSize(w,h){PW=w;PH=h;[paint,line,wet.canvas,$('#live')].forEach(c=>{c.width=w;c.height=h})}   // this also empties them
@@ -788,13 +790,14 @@ function neonTo(s,x,y,sz){
   const tube=sz*.42,R=tube*1.7+16,l=Math.max(0,Math.floor(Math.min(s.x,x)-R-2)),t=Math.max(0,Math.floor(Math.min(s.y,y)-R-2)),w=Math.min(PW,Math.ceil(Math.max(s.x,x)+R+2))-l,h=Math.min(PH,Math.ceil(Math.max(s.y,y)+R+2))-t;
   if(w<=0||h<=0)return;
   wet.globalCompositeOperation='lighten';const rings=Math.ceil(R/3.5);for(let i=1;i<=rings;i++){const g=Math.round(i*255/rings);wet.strokeStyle=`rgb(${g},${g},${g})`;stroke(wet,2*R*(1-(i-1)/rings),s,x,y)}wet.globalCompositeOperation='source-over';
-  const o=wet.getImageData(l,t,w,h),d=o.data,one=neonRgb(color),see=tool==='water'?.55:1;
-  for(let j=0,i=0;j<d.length;j+=4,i++){
-    const far=(1-d[j]/255)*R,px=l+i%w,py=t+(i/w|0),c=color==='rainbow'?RAINBOW[(px+py>>2)%360]:one;
-    const chalk=tool==='crayon'&&grainAt[py%GR*GR+px%GR]?.35:1;   // a crayon leaves small gaps
-    const edge=Math.min(1,Math.max(0,(tube-far)/3+.5))*chalk,out=Math.max(0,1-Math.max(0,far-tube)/(R-tube)),mid=tool==='water'?0:Math.max(0,1-far/(tube*.6))*.85;
-    for(let k=0;k<3;k++)d[j+k]=c[k]+(255-c[k])*mid;
-    d[j+3]=255*see*Math.max(edge,out*out*.5)}
+  const alpha=new Uint8Array(256),mid=new Float32Array(256),see=tool==='water'?.55:1;   // worked out once for each of the 256 distances
+  for(let v=1;v<256;v++){const far=(1-v/255)*R,out=Math.max(0,1-Math.max(0,far-tube)/(R-tube));
+    alpha[v]=255*see*Math.max(Math.min(1,Math.max(0,(tube-far)/3+.5)),out*out*.5);mid[v]=tool==='water'?0:Math.max(0,1-far/(tube*.6))*.85}
+  const o=wet.getImageData(l,t,w,h),d=o.data,one=neonRgb(color),bow=color==='rainbow',chalk=tool==='crayon';
+  for(let py=t,j=0;py<t+h;py++)for(let px=l;px<l+w;px++,j+=4){
+    const v=d[j];if(!v){d[j+3]=0;continue}
+    const c=bow?RAINBOW[(px+py>>2)%360]:one,m=mid[v];d[j]=c[0]+(255-c[0])*m;d[j+1]=c[1]+(255-c[1])*m;d[j+2]=c[2]+(255-c[2])*m;
+    d[j+3]=chalk&&grainAt[py%GR*GR+px%GR]?Math.min(alpha[v],90):alpha[v]}   // a crayon leaves small gaps
   patch.canvas.width=w;patch.canvas.height=h;patch.putImageData(o,0,0);
   pc.putImageData(dry,0,0,l,t,w,h);pc.drawImage(patch.canvas,l,t);
 }

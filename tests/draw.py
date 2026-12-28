@@ -82,6 +82,7 @@ def play_draw(pg, shot=lambda n: None):
             else: line(900, 300, 1000, 280)
             near = "([x,y])=>{const d=pc.getImageData(x-50,y-50,100,100).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>99;return n}"
             got = [pg.evaluate(near, p) for p in spots(900, 300)]; assert len(got) == 12 and (max(got) < 10000 if n == 'eraser' else min(got) > 50), (k, n, got); assert see(5, 5) == clean
+    kind('glitter'); tool('marker'); line(300, 200, 1300, 300); line(1300, 300, 300, 200); assert 0 < pg.evaluate("wrap.querySelectorAll('.tw').length") <= 41, 'too many sparkles make the brush lag'
     kind('flat'); pg.evaluate('pc.clearRect(0,0,PW,PH);hist.length=0'); tool('marker'); line(950, 250, 951, 250); pg.evaluate("pc.fillStyle='#212121';for(const[x,y]of around(1000,400)){pc.fillRect(x-60,y-60,120,120);pc.clearRect(x-45,y-45,90,90)}")
     tool('fill'); color('#fdd835'); tap(1000, 400); assert all(see(*p) == [253, 216, 53] for p in spots(1000, 400)) and see(5, 5) == [255, 255, 255]; pg.click('#undo'); pg.click('#undo'); assert count() == 0
     # rainbow is a color: many hues with every brush, stamp and the bucket, and one tap fills over it again, with glitter too

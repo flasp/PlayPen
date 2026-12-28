@@ -709,7 +709,7 @@ const GR=256,grainAt=new Int8Array(GR*GR),grainCv=document.createElement('canvas
 const grain=pc.createPattern(grainCv,'repeat');
 function ink(g,style,draw){g.fillStyle=g.strokeStyle=style;draw();if(colorKind==='glitter'&&tool!=='eraser'){g.fillStyle=g.strokeStyle=grain;draw()}}
 function twinkle(x,y){
-  if(Math.random()*{two:4,six:12}[way]>1||wrap.querySelectorAll('.tw').length>40)return;   // as many with mirrors as without: hundreds at once make the brush lag
+  if(Math.random()*{two:4,six:12}[way]>1||wrap.querySelectorAll('.tw').length>40)return;   // for stamps and the bucket only: animated under a moving brush they make it lag
   const i=document.createElement('i');i.className='tw';i.style.left=x/PW*100+'%';i.style.top=y/PH*100+'%';i.onanimationend=()=>i.remove();wrap.append(i)}
 
 /* ---------- editor ---------- */
@@ -834,7 +834,6 @@ function seg(s,x,y){
     ink(pc,tint(s),()=>stroke(pc,sz,s,x,y));
     pc.globalCompositeOperation='source-over';
   }
-  if(colorKind==='glitter'&&tool!=='eraser'&&(s.tw=(s.tw??70)+d)>70){s.tw=0;twinkle(x+(Math.random()-.5)*sz,y+(Math.random()-.5)*sz)}
   s.x=x;s.y=y;
 }
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -925,9 +924,10 @@ wrap.addEventListener('pointerdown',e=>{
 wrap.addEventListener('pointermove',e=>{
   const s=ptrs.get(e.pointerId);if(!s)return;
   if(s.held){s.held=e;return}
-  for(const ev of(e.getCoalescedEvents&&colorKind!=='neon'?e.getCoalescedEvents():[e])){   // neon is the slow one: once per frame
+  const all=e.getCoalescedEvents?.()??[],few=Math.ceil(all.length/(way==='six'?2:4)),evs=colorKind!=='neon'&&all.length?all.filter((_,i)=>(all.length-1-i)%few===0):[e];   // at most 4 points per frame (a mouse can send 16), only 1 for neon, the slow one
+  for(const ev of evs){
     if(s.gone){vanishTo(s[0],...pos(ev));continue}
-    const all=around(...pos(ev));s.forEach((c,i)=>all[i]&&seg(c,all[i][0],all[i][1]))}
+    const at=around(...pos(ev));s.forEach((c,i)=>at[i]&&seg(c,at[i][0],at[i][1]))}
 });
 ['pointerup','pointercancel'].forEach(n=>wrap.addEventListener(n,e=>ptrs.delete(e.pointerId)));
 

@@ -227,6 +227,21 @@ header h2{margin:0;font-size:28px;flex:1}
 #bubbles .btn{position:absolute;top:12px;width:clamp(60px,13vmin,92px);height:clamp(60px,13vmin,92px);font-size:clamp(30px,7vmin,50px);border:0;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2)}
 #bubbles [data-go]{left:12px}
 #bubSound{right:12px}
+#aqua,#aqPick{background:#43b9e6}
+#aqCv,#aqPaintCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#aqPaintCv{object-fit:contain}
+#aqua .btn{position:absolute;top:12px;width:clamp(60px,13vmin,92px);height:clamp(60px,13vmin,92px);font-size:clamp(30px,7vmin,50px);border:0;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#aqua [data-go]{left:12px}
+#aqua #aqAdd,#aqGo{right:12px;width:clamp(72px,17vmin,120px);height:clamp(72px,17vmin,120px);border:0;border-radius:50%;background:#fdd835;font-size:clamp(36px,9vmin,64px);box-shadow:0 5px 0 rgba(0,0,0,.2)}
+#aqAdd.call{animation:call 1.2s infinite alternate}
+@keyframes call{to{transform:scale(1.18)}}
+#aqGrid{grid-template-columns:repeat(auto-fill,minmax(max(150px,17vw),1fr))}
+#aqGrid .card{aspect-ratio:3/2;background:#d3f1fb}
+#aqPaint{flex-direction:row;background:linear-gradient(#c9f1fb,#7fd0f0)}
+#aqPaint .jbar .btn[hidden]{display:none}
+#aqStage{flex:1;min-width:0;min-height:0;position:relative}
+#aqPaint #aqGo{position:absolute;bottom:14px}
+#aqColors{--b:min(76px,calc((100vh - 40px)/8));display:grid;grid-template-columns:var(--b) var(--b);grid-auto-rows:var(--b);gap:4px;padding:6px;background:#fff;align-content:center;flex-shrink:0}
 #washEnd{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:space-between;padding:0 4%;pointer-events:none}
 #washEnd[hidden]{display:none}
 #washEnd .btn{width:clamp(72px,17vmin,130px);height:clamp(72px,17vmin,130px);border-radius:50%;background:#fdd835;font-size:clamp(36px,8vmin,64px);box-shadow:0 5px 0 rgba(0,0,0,.2);pointer-events:auto}
@@ -276,7 +291,8 @@ header h2{margin:0;font-size:28px;flex:1}
   .two .btn{height:var(--b)}
   #blks .zoom{bottom:50px}
   .prog{order:3;width:100%}
-  #jigs,#wash,#bakery,#rescue{flex-direction:column}
+  #jigs,#wash,#bakery,#rescue,#aqPaint{flex-direction:column}
+  #aqColors{--b:min(80px,calc((100vw - 40px)/8));grid-template-columns:repeat(8,var(--b));justify-content:center}
   #rescueFires{flex-direction:row}
   #washSteps{flex-direction:row}
   #washProg{flex-direction:row-reverse}
@@ -325,6 +341,7 @@ header h2{margin:0;font-size:28px;flex:1}
     <button class="big" data-go="rescue" style="--c:#e53935"><span>🚒</span>Rescue</button>
     <button class="big" data-go="space" style="--c:#283593"><span>🚀</span>Space</button>
     <button class="big" data-go="bubbles" style="--c:#0097a7"><svg aria-hidden="true" viewBox="0 0 100 100"><g stroke="#ffffff" stroke-width="4"><circle cx="40" cy="58" r="34" fill="#80deea"></circle><circle cx="78" cy="26" r="18" fill="#f8bbd0"></circle><circle cx="85" cy="70" r="10" fill="#fff59d"></circle></g><path fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" d="M19 54 A22 22 0 0 1 34 38 M69 23 A10 10 0 0 1 76 16"></path></svg>Bubbles</button>
+    <button class="big" data-go="aqua" style="--c:#1565c0"><span>🐠</span>Aquarium</button>
     <button class="big" data-go="piano" style="--c:#d81b60"><span>🎹</span>Piano</button>
     <button class="big" data-go="art" style="--c:#66bb6a"><span>🖼️</span>My Art</button>
   </div>
@@ -423,6 +440,22 @@ header h2{margin:0;font-size:28px;flex:1}
   <button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="bubSound" role="switch" aria-label="Sound">🔊</button>
 </section>
 
+<section id="aqua" class="screen" hidden>
+  <canvas id="aqCv" aria-label="Touch the water to feed the fish"></canvas>
+  <button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="aqAdd" aria-label="Color a new fish">➕</button>
+</section>
+
+<section id="aqPick" class="screen" hidden>
+  <header><button class="btn sq aqBack" aria-label="Back">⬅️</button><h2>Who will swim next?</h2></header>
+  <div class="grid" id="aqGrid"></div>
+</section>
+
+<section id="aqPaint" class="screen" hidden>
+  <div class="jbar"><button class="btn aqBack" aria-label="Back">⬅️</button><button class="btn" id="aqUndo" aria-label="Undo">↩️</button><button class="btn hold" id="aqBin" aria-label="Take out of the aquarium" hidden>🗑️</button></div>
+  <div id="aqStage"><canvas id="aqPaintCv" width="900" height="640" aria-label="Tap to fill, drag to paint"></canvas><button class="btn" id="aqGo" aria-label="Into the water">🌊</button></div>
+  <div id="aqColors"></div>
+</section>
+
 <section id="piano" class="screen" hidden>
   <div class="top"><button class="btn" data-go="home" aria-label="Home">🏠</button><button class="btn" id="abc" role="switch" aria-label="Note letters">A B C<i></i></button></div>
   <div id="keys"></div>
@@ -441,6 +474,7 @@ header h2{margin:0;font-size:28px;flex:1}
 <script src="rescue.js" defer></script>
 <script src="space.js" defer></script>
 <script src="bubbles.js" defer></script>
+<script src="aquarium.js" defer></script>
 <script>
 const W=1600,H=1000,$=s=>document.querySelector(s);
 
@@ -538,6 +572,7 @@ async function go(w){
   else if(PICK[w]){buildPicker(w);show('picker')}
   else if(w==='space')Space.open();
   else if(w==='bubbles')Bubbles.open();
+  else if(w==='aqua')Aqua.open();
   else if(w==='piano')openPiano();
   else if(w==='town')Town.open();
   else if(w==='rescue')Rescue.open();
@@ -545,7 +580,7 @@ async function go(w){
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-window.goBack=()=>{if(cur==='viewer')go('art');else if(cur==='kid')go('who');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur==='jigs')go('puzzles');else if(cur==='wash')go('toys');else if(cur==='bakery')go('bakes');else if(cur!=='home'&&cur!=='who')go('home')};
+window.goBack=()=>{if(cur==='aqPick'||cur==='aqPaint')Aqua.back();else if(cur==='viewer')go('art');else if(cur==='kid')go('who');else if(cur==='nums')go('numbers');else if(cur==='blks')go('blocks');else if(cur==='jigs')go('puzzles');else if(cur==='wash')go('toys');else if(cur==='bakery')go('bakes');else if(cur!=='home'&&cur!=='who')go('home')};
 window.saveNow=saveNow;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
@@ -589,7 +624,7 @@ let urls=[];
 async function buildGallery(){
   urls.forEach(URL.revokeObjectURL);urls=[];
   const g=$('#galGrid');g.innerHTML='';
-  let items=[];try{items=(await dbAll()).filter(it=>(it.kid??1)===kid).sort((a,b)=>b.t-a.t)}catch(e){}
+  let items=[];try{items=(await dbAll()).filter(it=>!it.fish&&(it.kid??1)===kid).sort((a,b)=>b.t-a.t)}catch(e){}
   $('#empty').hidden=items.length>0;
   items.forEach(it=>{const u=URL.createObjectURL(it.blob);urls.push(u);
     const b=document.createElement('button');b.className='card';b.innerHTML=`<img src="${u}" alt="">`;
@@ -676,7 +711,7 @@ async function openEditor(i,art){   // art: a saved picture to go on with
 function snapshot(){hist.push(pc.getImageData(0,0,W,H));if(hist.length>10)hist.shift();dirty=true}
 
 let saving=Promise.resolve();
-function saveNow(){return saving=saving.then(saveArtwork)}   // one at a time, or a new picture is stored twice
+function saveNow(){return saving=saving.then(saveArtwork).then(()=>Aqua.save())}   // one at a time, or a new picture is stored twice
 async function saveArtwork(){
   if(cur!=='editor'||!dirty)return;
   dirty=false;   // strokes made while this is saving count as new

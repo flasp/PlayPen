@@ -139,6 +139,7 @@ function scenery(k){   // everything that does not move, drawn once
   for(let i=0;i<w*h/6000;i++){const x=rnd(0,w),y=rnd(sand(x)+6,h);g.fillStyle=i%3?'#eec77c':'#fff4d6';g.beginPath();g.ellipse(x,y,rnd(1.5,4),rnd(1,2.5),0,0,TAU);g.fill()}
   weeds=[.04,.08,.22,.26,.42,.46,.59,.78,.95,.985].map((x,i)=>({x:x*w,l:u*rnd(.22,.48),t:u*rnd(.018,.03),c:['#2fae7a','#58c46b','#1f9180'][i%3],s:rnd(0,TAU)}));
 }
+const roomy=(s,spots)=>{const free=p=>min(...school.map(q=>q===s?9e9:hypot((p[0]-(q.way||[q.x])[0])*w,(p[1]-(q.way||[0,q.y])[1])*h)));return spots.reduce((a,b)=>free(b)>free(a)?b:a)};   // where the others are not going, so that every animal can be seen
 const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 const under=(x,y)=>school.findLast(s=>hypot((x-s.x*w)/max(width(s)*.46,34),(y-s.y*h)/max(tall(s)*.46,34))<1);
 function drop(x,y){food.push({x:x+some(-6,6),y,s:some(0,TAU),c:['#ff7043','#ffd54a','#c6f06a'][floor(random()*3)],age:0});if(food.length>50)food.shift()}
@@ -162,7 +163,7 @@ function step(dt){
     const W=width(s),low=s.a.walk?sand(s.x*w)/h-tall(s)/h*.3:.86-tall(s)/h*.4,high=.06+tall(s)/h*.4,side=min(.45,W/w*.5);
     let bite=null,best=1e9;for(const f of food){if(taken.has(f)||s.a.walk&&f.y<h*.8)continue;const d=hypot(f.x-s.x*w,f.y-s.y*h);if(d<best){best=d;bite=f}}
     if(bite){taken.add(bite);s.way=null}
-    if(!bite&&(!s.way||hypot((s.way[0]-s.x)*w,s.a.walk?0:(s.way[1]-s.y)*h)<.06*m||random()<dt*.04))s.way=[some(side,1-side),some(high,max(high,low))];
+    if(!bite&&(!s.way||hypot((s.way[0]-s.x)*w,s.a.walk?0:(s.way[1]-s.y)*h)<.06*m||random()<dt*.04))s.way=roomy(s,Array.from({length:6},()=>[some(side,1-side),some(high,max(high,low))]));
     // it aims with its mouth, not with its middle
     const tx=bite?bite.x/w-(s.a.float||s.a.walk?0:s.face*W*.36/w):s.way[0],ty=bite?bite.y/h:s.way[1],dx=(tx-s.x)*w,dy=s.a.walk?0:(ty-s.y)*h,d=hypot(dx,dy)||1;
     const v=(bite?.26:s.a.float?.05:s.a.walk?.045:.085)*m*(.8+.4*sin(s.far*50)**2)*min(1,d/(.05*m)+.15),k=1-exp(-(bite?3.5:1.3)*dt);

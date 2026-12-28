@@ -46,7 +46,7 @@ def play_write(pg, shot=lambda n: None, everything=True):
     text('write-own'); run(.3); shot('write-own-done'); pg.evaluate('goBack()')
     # a row of the same letter; a model that can be hidden, and stays hidden
     pick('#writeLevels', 1); pick('#writeTabs', 0); cards.nth(0).click(); run(.1); assert 3 <= st('strokes.length') <= 5; shot('write-row'); pg.evaluate('goBack()')
-    pick('#writeLevels', 2); cards.nth(0).click(); run(.1); assert fits('#writing .jbar .btn') and st('model') and st('view.top') > 0; shot('write-model'); stroke(part=.5); a = st('at'); pg.click('#penModel'); run(.1); assert st('view.top') == 0 and st('at') == a; pg.evaluate('goBack()'); cards.nth(1).click(); assert not st('model'); pg.click('#penModel'); pg.evaluate('goBack()')
+    pick('#writeLevels', 2); cards.nth(0).click(); run(.1); assert fits('#writing .jbar .btn') and st('model') and st('view.top') > 0 and 3 <= st('strokes.length') <= 5; shot('write-model'); stroke(part=.5); a = st('at'); pg.click('#penModel'); run(.1); assert st('view.top') == 0 and st('at') == a; pg.evaluate('goBack()'); cards.nth(1).click(); assert not st('model'); pg.click('#penModel'); pg.evaluate('goBack()')
     # without the ball: a shaky word counts, half a word or a scribble does not, and undo helps
     pick('#writeLevels', 3); cards.nth(1).click(); run(.1); pg.click('#penMagnet'); assert not st('magnet') and st('strokes.length') == 2 and fits('#writing .jbar .btn'); p = path()
     touch('Start', *p[0]); [touch('Move', *q) for q in p[1:len(p) * 2 // 3]]; touch('End'); assert not st('won') and st('missing.length'); run(3); shot('write-free-half'); pg.click('#penUndo'); assert not st('ink.length')

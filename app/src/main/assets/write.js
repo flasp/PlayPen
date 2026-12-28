@@ -103,7 +103,7 @@ function row(ss){   // the same letter again and again, up to five times, as lon
   const b=box(ss),step_=b[2]-b[0]+260,w=cv.clientWidth-.2*min(cv.clientWidth,cv.clientHeight)-24;let n=5;while(n>2&&w/(n*step_-260)<.11)n--;
   return rows(n,i=>ss.map(s=>s.map(([x,y])=>[x+i*step_,y]))).flat();
 }
-function begin(){strokes=it.strokes||strokesOf(it.words[word],script);if(level===1)strokes=row(strokes);strokes=strokes.map(sample);missing=[];stray=0;now=at=0;ink=[];lost=0;pause=0;finger=null;demo=null;idle=guide()===2?1.2:-3;fit()}   // the hand shows the way soon where there is a guide
+function begin(){strokes=it.strokes||strokesOf(it.words[word],script);if(level===1||level===2)strokes=row(strokes);strokes=strokes.map(sample);missing=[];stray=0;now=at=0;ink=[];lost=0;pause=0;finger=null;demo=null;idle=guide()===2?1.2:-3;fit()}   // the hand shows the way soon where there is a guide
 function fit(){
   const w=cv.clientWidth,h=cv.clientHeight,b=box(strokes),top=level===5||shown()?h*.3:it.pic?min(h*.2,120):0,pad=min(w,h)*.1+12,lo=min(b[1],-80),hi=max(b[3],level?script==='print'?1000:900:0);
   const k=min((w-2*pad)/(b[2]-b[0]||1),(h-top-2*pad)/(hi-lo),.62);
@@ -174,7 +174,7 @@ function paint(){
   const c=cv.getContext('2d'),{k,x,y}=view,color=INKS[(index+word)%6],g=guide(),own=g===0||free();c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,w,h);
   if(level)for(const[v,style,width]of[[-1000,'#dcebf7',1.5],[-500,'#dcebf7',1.5],[1500,'#dcebf7',1.5],[1000,'#dcebf7',1.5],[500,'#a9cdea',2],[0,'#e58a9b',3]]){const q=y-v*k;if(q>view.top&&q<h){c.strokeStyle=style;c.lineWidth=width;c.beginPath();c.moveTo(0,q);c.lineTo(w,q);c.stroke()}}   // the lines of a school notebook
   if(level===5)lay(c,it.words,script,w*.17,4,w*.8,view.top-8,i=>i<word||won?INKS[(index+i)%6]:i===word?'#222':'#b5b9c9',.16);
-  if(shown()){const b=box(strokes),k=min(view.top*.76/max(500,b[3]-b[1]),w*.6/(b[2]-b[0]+1));c.save();c.translate(w/2-(b[0]+b[2])/2*k,view.top/2+(b[1]+b[3])/2*k);c.scale(k,-k);pen(c,'#8a90a8',max(62,3/k));strokes.forEach(p=>line(c,p));c.restore()}
+  if(shown()){const one=strokesOf(it.words[word],script),b=box(one),k=min(view.top*.76/max(500,b[3]-b[1]),w*.6/(b[2]-b[0]+1));c.save();c.translate(w/2-(b[0]+b[2])/2*k,view.top/2+(b[1]+b[3])/2*k);c.scale(k,-k);pen(c,'#8a90a8',max(62,3/k));one.forEach(p=>line(c,p));c.restore()}
   if(it.pic){const hop=won?Math.abs(sin((time-won)*5))*18*max(0,1-(time-won)/3):0,q=min(w*.15,view.top*.8)*(level===5?.9:1);face(c,it.pic,level===5?w*.085:w/2,view.top/2+6-hop,q)}
   c.save();c.translate(x,y);c.scale(k,-k);const thick=max(66,6/k),show_=g===0?min(1,lost):1;
   if(show_&&!won){c.globalAlpha=show_;pen(c,g===2?'#dfe3f3':'#c9cfe6',g===2?max(120,14/k):max(16,2/k));strokes.forEach(p=>line(c,p));c.globalAlpha=1;

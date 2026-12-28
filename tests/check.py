@@ -5,6 +5,7 @@ from town import play_town
 from space import play_space
 from bubbles import play_bubbles
 from draw import play_draw
+from aquarium import play_aqua
 from write import play_write
 ROOT = pathlib.Path(__file__).parent.parent / 'app/src/main/assets'
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -160,6 +161,6 @@ with sync_playwright() as p:
         pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 0; pg.click('#picker [data-go=home]'); pg.click('[data-go=toys]'); assert pg.locator('.got').count() == 0; pg.locator('#pickGrid .card').nth(1).click(); assert pg.evaluate('wash.t.left===wash.t.all'), 'washed by another player'; pg.evaluate(f'void eval({DRIVER!r})'); assert pg.evaluate('T.wash(9)')[:2] == [True, 1], 'the short game is water only'; pg.evaluate('goBack()'); pg.click('#picker [data-go=home]'); pg.click('[data-go=draw]'); stroke(.5); pg.click(home); pg.locator('#home').wait_for(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 2, 'the washed toy and the drawing'; pg.click('#gallery [data-go=home]')
         pg.click('#me'); pg.locator('#kids .big').nth(0).click(); pg.click('[data-go=art]'); pg.locator('#galGrid .card').nth(0).wait_for(); assert pg.locator('#galGrid .card').count() == 52 + toys; pg.click('#gallery [data-go=home]'); pg.click('[data-go=puzzles]'); assert pg.locator('.got').count() == 10
         pg.evaluate("store.set('kids',Array.from({length:8},(_,i)=>({id:i+1,face:FACES[i],name:'Player number'})));openWho()"); assert fits('#who .big, #grown') and pg.locator('#kids .big').count() == 8; shot('who-eight')
-        pg.locator('#kids .big').nth(0).click(); play_space(pg, shot); play_bubbles(pg, shot); play_write(pg, shot, False); play_draw(pg, shot)
+        pg.locator('#kids .big').nth(0).click(); play_space(pg, shot); play_bubbles(pg, shot); play_aqua(pg, shot); play_write(pg, shot, False); play_draw(pg, shot)
         pg.close(); print(size, 'ok', flush=True)
     assert not errs, errs[:3]
